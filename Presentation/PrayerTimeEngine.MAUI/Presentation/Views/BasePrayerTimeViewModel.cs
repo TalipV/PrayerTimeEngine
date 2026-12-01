@@ -1,31 +1,30 @@
+using MvvmHelpers;
 using NodaTime;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Views.PrayerTimeGraphic.VOs;
-using PropertyChanged;
 using PrayerTimeEngine.Presentation.Localization;
 
 namespace PrayerTimeEngine.Presentation.Views;
 
-[AddINotifyPropertyChangedInterface]
 public abstract class BasePrayerTimeViewModel<TProfileType, TPrayerTimeSetType>(
         TProfileType profile
-    ) : IPrayerTimeViewModel
+    ) : ObservableObject, IPrayerTimeViewModel
     where TProfileType : Profile
     where TPrayerTimeSetType : IPrayerTimesDay
 {
     protected TProfileType ProfileActual { get; } = profile;
-    public IPrayerTimesDay PrayerTimesSet { get; private set; }
+    public IPrayerTimesDay PrayerTimesSet { get; private set => SetProperty(ref field, value); }
     public Profile Profile => ProfileActual;
 
     /// <summary>The day whose times are shown (or were last attempted to be shown); <c>null</c> before the first load.</summary>
-    public LocalDate? DisplayedDate { get; private set; }
+    public LocalDate? DisplayedDate { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Whether the shown day is the current day. Only then the running prayer is highlighted and shown in the graphic.
     /// </summary>
-    public bool IsDisplayingCurrentDay { get; private set; }
+    public bool IsDisplayingCurrentDay { get; private set => SetProperty(ref field, value); }
 
     public abstract Task<TPrayerTimeSetType> GetPrayerTimesSet(ZonedDateTime zonedDateTime, CancellationToken cancellationToken);
 

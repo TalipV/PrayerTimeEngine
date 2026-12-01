@@ -7,12 +7,10 @@ using PrayerTimeEngine.Core.Domain.Models.PrayerTimes;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Views.PrayerTimeGraphic.VOs;
-using PropertyChanged;
 using PrayerTimeEngine.Presentation.Localization;
 
 namespace PrayerTimeEngine.Presentation.Views.PrayerTimes;
 
-[AddINotifyPropertyChangedInterface]
 public class DynamicPrayerTimeViewModel(
         IDynamicPrayerTimeProviderManager dynamicPrayerTimeProviderManager,
         IDispatcher dispatcher,
@@ -20,13 +18,13 @@ public class DynamicPrayerTimeViewModel(
         DynamicProfile profile
     ) : BasePrayerTimeViewModel<DynamicProfile, DynamicPrayerTimesDaySet>(profile)
 {
-    public bool ShowFajrGhalas { get; set; }
-    public bool ShowFajrRedness { get; set; }
-    public bool ShowMithlayn { get; set; }
-    public bool ShowKaraha { get; set; }
-    public bool ShowIshtibak { get; set; }
-    public bool ShowMaghribSufficientTime { get; set; }
-    public List<DynamicPrayerTimeCalculationErrorVO> CalculationErrors { get; private set; }
+    public bool ShowFajrGhalas { get; set => SetProperty(ref field, value); }
+    public bool ShowFajrRedness { get; set => SetProperty(ref field, value); }
+    public bool ShowMithlayn { get; set => SetProperty(ref field, value); }
+    public bool ShowKaraha { get; set => SetProperty(ref field, value); }
+    public bool ShowIshtibak { get; set => SetProperty(ref field, value); }
+    public bool ShowMaghribSufficientTime { get; set => SetProperty(ref field, value); }
+    public List<DynamicPrayerTimeCalculationErrorVO> CalculationErrors { get; private set => SetProperty(ref field, value); }
 
     public override async Task<DynamicPrayerTimesDaySet> GetPrayerTimesSet(ZonedDateTime zonedDateTime, CancellationToken cancellationToken)
     {

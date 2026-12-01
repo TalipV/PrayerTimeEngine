@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using MetroLog.Maui;
 using Microsoft.Extensions.Logging;
@@ -28,12 +29,10 @@ using PrayerTimeEngine.Presentation.Views;
 using PrayerTimeEngine.Presentation.Views.PrayerTimes;
 using PrayerTimeEngine.Services;
 using PrayerTimeEngine.Services.Notifications;
-using PropertyChanged;
 using PrayerTimeEngine.Presentation.Localization;
 
 namespace PrayerTimeEngine.Presentation.Pages.Main;
 
-[AddINotifyPropertyChangedInterface]
 public partial class MainPageViewModel(
         IDispatcher dispatcher,
         IBrowser browser,
@@ -63,10 +62,38 @@ public partial class MainPageViewModel(
 
     #region properties
 
-    public List<IPrayerTimeViewModel> ProfilesWithModel { get; set; }
+    // LogController (MetroLog) offers OnPropertyChanged but no SetProperty
+    private void SetProperty<T>(ref T backingStore, T value, [CallerMemberName] string propertyName = "", Action? onChanged = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(backingStore, value))
+        {
+            return;
+        }
 
-    [OnChangedMethod(nameof(OnCurrentProfileWithModelChanged))]
-    public IPrayerTimeViewModel CurrentProfileWithModel { get; set; }
+        backingStore = value;
+        onChanged?.Invoke();
+        OnPropertyChanged(propertyName);
+    }
+
+    private void NotifyLoadingChanged()
+    {
+        OnPropertyChanged(nameof(IsLoadingPrayerTimesOrSelectedPlace));
+        OnPropertyChanged(nameof(LoadingStatusText));
+        OnPropertyChanged(nameof(IsSearchBoxEnabled));
+    }
+
+    public List<IPrayerTimeViewModel> ProfilesWithModel { get; set => SetProperty(ref field, value); }
+
+    public IPrayerTimeViewModel CurrentProfileWithModel
+    {
+        get;
+        set => SetProperty(ref field, value, onChanged: () =>
+        {
+            OnCurrentProfileWithModelChanged();
+            OnPropertyChanged(nameof(CurrentProfile));
+        });
+    }
+
     public Profile CurrentProfile
     {
         get
@@ -75,11 +102,11 @@ public partial class MainPageViewModel(
         }
     }
 
-    public bool IsLoadingPrayerTimes { get; set; }
+    public bool IsLoadingPrayerTimes { get; set => SetProperty(ref field, value, onChanged: NotifyLoadingChanged); }
 
     public bool IsLoadingPrayerTimesOrSelectedPlace => IsLoadingPrayerTimes || IsLoadingSelectedPlace;
 
-    public bool IsLoadingSelectedPlace { get; set; }
+    public bool IsLoadingSelectedPlace { get; set => SetProperty(ref field, value, onChanged: NotifyLoadingChanged); }
 
     /// <summary>Text of the loading indicator on the main page, naming what is currently being loaded.</summary>
     public string LoadingStatusText =>
@@ -95,16 +122,15 @@ public partial class MainPageViewModel(
         }
     }
 
-    public bool IsMainPageEnabled { get; private set; } = false;
+    public bool IsMainPageEnabled { get; private set => SetProperty(ref field, value); } = false;
 
-    [OnChangedMethod(nameof(OnPlaceSearchTextChanged))]
-    public string PlaceSearchText { get; set; }
+    public string PlaceSearchText { get; set => SetProperty(ref field, value, onChanged: OnPlaceSearchTextChanged); }
 
     /// <summary>Rows shown in the custom search dropdown: favorites, a separator, then normal results.</summary>
-    public List<PlaceSearchResultItem> SearchItems { get; set; } = [];
+    public List<PlaceSearchResultItem> SearchItems { get; set => SetProperty(ref field, value); } = [];
 
     /// <summary>Whether the search dropdown is currently shown below the search field.</summary>
-    public bool IsSearchDropdownVisible { get; set; }
+    public bool IsSearchDropdownVisible { get; set => SetProperty(ref field, value); }
 
     // last normal search results, kept so focusing the field can re-show the dropdown without re-searching
     private List<BasicPlaceInfo> _lastResults = [];
@@ -115,7 +141,7 @@ public partial class MainPageViewModel(
     /// The day chosen in the date bar; <c>null</c> means the current day, which also keeps following
     /// the current day when the date changes while the app is open.
     /// </summary>
-    public LocalDate? SelectedDate { get; private set; }
+    public LocalDate? SelectedDate { get; private set => SetProperty(ref field, value, onChanged: NotifySelectedDateChanged); }
 
     /// <summary>When the date was last chosen. After a longer break the app returns to the current day.</summary>
     private Instant _selectedDateChangedAt;
@@ -185,7 +211,6 @@ public partial class MainPageViewModel(
         }
 
         SelectedDate = date;
-        NotifySelectedDateChanged();
 
         Task.Run(RefreshData);
     }
@@ -206,7 +231,7 @@ public partial class MainPageViewModel(
     /// What went wrong while loading the shown times, e.g. a provider that failed or has no times for the day.
     /// Shown as a warning sign; tapping it lists the problems.
     /// </summary>
-    public List<LoadingProblem> LoadingProblems { get; private set; } = [];
+    public List<LoadingProblem> LoadingProblems { get; private set => SetProperty(ref field, value); } = [];
 
     public bool HasLoadingProblems => LoadingProblems.Count != 0;
 

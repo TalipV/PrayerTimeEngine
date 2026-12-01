@@ -1,7 +1,7 @@
+using MvvmHelpers;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models;
-using PropertyChanged;
 using PrayerTimeEngine.Presentation.Localization;
 
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
@@ -10,8 +10,7 @@ namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
 /// Lets the user pick the Waqti base calculation method for a time and, for the times Waqti
 /// derives from a sun angle (Ghalas, Karaha, Ishtibak), the angle like with Muwaqqit.
 /// </summary>
-[AddINotifyPropertyChangedInterface]
-public class WaqtiMethodSettingConfigurationViewModel : ISettingConfigurationViewModel
+public class WaqtiMethodSettingConfigurationViewModel : ObservableObject, ISettingConfigurationViewModel
 {
     public WaqtiMethodSettingConfigurationViewModel(ETimeType timeType)
     {
@@ -26,11 +25,11 @@ public class WaqtiMethodSettingConfigurationViewModel : ISettingConfigurationVie
         }
     }
 
-    public string SelectedMethod { get; set; } = WaqtiMethods.DEFAULT_METHOD;
+    public string SelectedMethod { get; set => SetProperty(ref field, value); } = WaqtiMethods.DEFAULT_METHOD;
     public IReadOnlyList<string> MethodItemsSource { get; } = WaqtiMethods.ALL_METHODS;
 
     public bool HasDegree { get; }
-    public double SelectedDegree { get; set; }
+    public double SelectedDegree { get; set => SetProperty(ref field, value); }
     public IReadOnlyCollection<double> DegreeItemsSource { get; } = [];
 
     public ETimeType TimeType { get; }

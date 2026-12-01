@@ -143,8 +143,6 @@ public static class MauiProgram
         MauiApp mauiApp = builder.Build();
         ServiceProvider = mauiApp.Services;
 
-        MethodTimeLogger.Logger = mauiApp.Services.GetRequiredService<ILogger<App>>();
-
         return mauiApp;
     }
 

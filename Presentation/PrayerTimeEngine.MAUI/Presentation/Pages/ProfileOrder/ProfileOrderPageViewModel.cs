@@ -5,7 +5,6 @@ using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Localization;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
 using PrayerTimeEngine.Presentation.Services;
-using PropertyChanged;
 
 namespace PrayerTimeEngine.Presentation.Pages.ProfileOrder;
 
@@ -21,7 +20,6 @@ public class ProfileOrderItem(int profileID, string name, string kindText)
 /// All profiles as a list whose order can be changed by dragging. Every change is stored at once,
 /// then the given callback lets the main page take over the new order.
 /// </summary>
-[AddINotifyPropertyChangedInterface]
 public class ProfileOrderPageViewModel(
         IProfileService profileService,
         ToastMessageService toastMessageService,

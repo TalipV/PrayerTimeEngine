@@ -1,13 +1,12 @@
+using MvvmHelpers;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models;
-using PropertyChanged;
 using PrayerTimeEngine.Presentation.Localization;
 
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
 
-[AddINotifyPropertyChangedInterface]
-public class MuwaqqitDegreeSettingConfigurationViewModel : ISettingConfigurationViewModel
+public class MuwaqqitDegreeSettingConfigurationViewModel : ObservableObject, ISettingConfigurationViewModel
 {
     public MuwaqqitDegreeSettingConfigurationViewModel(ETimeType timeType)
     {
@@ -16,8 +15,8 @@ public class MuwaqqitDegreeSettingConfigurationViewModel : ISettingConfiguration
         SelectedDegree = DegreeItemsSource.First();
     }
 
-    public double SelectedDegree { get; set; }
-    public IReadOnlyCollection<double> DegreeItemsSource { get; set; }
+    public double SelectedDegree { get; set => SetProperty(ref field, value); }
+    public IReadOnlyCollection<double> DegreeItemsSource { get; set => SetProperty(ref field, value); }
 
     public ETimeType TimeType { get; init; }
 

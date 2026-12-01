@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using PrayerTimeEngine.Core.Data.EntityFramework;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
-using PropertyChanged;
 
 namespace PrayerTimeEngine.Presentation.Pages.DatabaseTables;
 
@@ -20,12 +19,11 @@ public partial class DatabaseTablesPageViewModel(
         SelectedTableOption = TableOptions[0];
     }
 
-    public List<string> TableOptions { get; set; }
+    public List<string> TableOptions { get; set => SetProperty(ref field, value); }
 
-    [OnChangedMethod(nameof(OnSelectedTableOptionChanged))]
-    public string SelectedTableOption { get; set; }
+    public string SelectedTableOption { get; set => SetProperty(ref field, value, onChanged: OnSelectedTableOptionChanged); }
 
-    public Action<List<object>> OnChangeSelectionAction { get; set; }
+    public Action<List<object>> OnChangeSelectionAction { get; set => SetProperty(ref field, value); }
 
     private void OnSelectedTableOptionChanged()
     {

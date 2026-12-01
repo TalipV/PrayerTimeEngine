@@ -1,31 +1,26 @@
 using System.Windows.Input;
 using MetroLog.Maui;
+using MvvmHelpers;
 using Microsoft.Extensions.Logging;
 using PrayerTimeEngine.Presentation.Localization;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
 using PrayerTimeEngine.Presentation.Services;
 using PrayerTimeEngine.Services.Logging;
-using PropertyChanged;
 
 namespace PrayerTimeEngine.Presentation.Pages.LogViewer;
 
 /// <summary>A level that can be ticked to show its entries, with the number of entries of that level.</summary>
-[AddINotifyPropertyChangedInterface]
-public class LogLevelFilterOption(LogLevel level, Action onChanged)
+public class LogLevelFilterOption(LogLevel level, Action onChanged) : ObservableObject
 {
     public LogLevel Level { get; } = level;
 
-    [OnChangedMethod(nameof(OnIsSelectedChanged))]
-    public bool IsSelected { get; set; } = true;
+    public bool IsSelected { get; set => SetProperty(ref field, value, onChanged: onChanged); } = true;
 
-    public int Count { get; set; }
+    public int Count { get; set => SetProperty(ref field, value, onChanged: () => OnPropertyChanged(nameof(DisplayText))); }
 
     public string DisplayText => $"{LogsPageViewModel.GetLevelName(Level)} ({Count})";
-
-    private void OnIsSelectedChanged() => onChanged();
 }
 
-[AddINotifyPropertyChangedInterface]
 public class LogsPageViewModel(
         InMemoryLogStore logStore,
         ToastMessageService toastMessageService,
@@ -38,15 +33,14 @@ public class LogsPageViewModel(
     private List<LogEntry> _allEntries = [];
     private CancellationTokenSource? _searchDebounceTokenSource;
 
-    public List<LogLevelFilterOption> LevelFilterOptions { get; private set; } = [];
+    public List<LogLevelFilterOption> LevelFilterOptions { get; private set => SetProperty(ref field, value); } = [];
 
-    [OnChangedMethod(nameof(OnSearchTextChanged))]
-    public string SearchText { get; set; } = string.Empty;
+    public string SearchText { get; set => SetProperty(ref field, value, onChanged: OnSearchTextChanged); } = string.Empty;
 
     /// <summary>The shown entries, the newest first.</summary>
-    public List<LogEntry> FilteredEntries { get; private set; } = [];
+    public List<LogEntry> FilteredEntries { get; private set => SetProperty(ref field, value); } = [];
 
-    public string StatusText { get; private set; } = string.Empty;
+    public string StatusText { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     #region minimum level
 
@@ -75,6 +69,7 @@ public class LogsPageViewModel(
             // logged before the change, so that the change is visible even when the new level hides it
             logger.LogInformation("App wide log level changed from {OldLevel} to {NewLevel}", AppLogLevel.MinimumLevel, newLevel);
             AppLogLevel.MinimumLevel = newLevel;
+            OnPropertyChanged();
         }
     }
 

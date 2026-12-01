@@ -1,3 +1,4 @@
+using MvvmHelpers;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
@@ -5,15 +6,13 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
-using PropertyChanged;
 
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 
-[AddINotifyPropertyChangedInterface]
 public class SettingsContentPageViewModel(
         IProfileService profileService,
         TimeTypeAttributeService timeTypeAttributeService
-    )
+    ) : ObservableObject
 {
     #region static fields
 
@@ -51,24 +50,28 @@ public class SettingsContentPageViewModel(
 
     #region properties
 
-    public string TabTitle { get; set; }
-    public ETimeType TimeType { get; set; }
+    public string TabTitle { get; set => SetProperty(ref field, value); }
+    public ETimeType TimeType { get; set => SetProperty(ref field, value); }
 
-    public List<EDynamicPrayerTimeProviderType> DynamicPrayerTimeProviders { get; set; }
-    public EDynamicPrayerTimeProviderType SelectedDynamicPrayerTimeProvider { get; set; }
+    public List<EDynamicPrayerTimeProviderType> DynamicPrayerTimeProviders { get; set => SetProperty(ref field, value); }
+    public EDynamicPrayerTimeProviderType SelectedDynamicPrayerTimeProvider
+    {
+        get;
+        set => SetProperty(ref field, value, onChanged: OnSelectedDynamicPrayerTimeProviderChanged);
+    }
 
-    public List<int> MinuteAdjustments { get; set; }
-    public int SelectedMinuteAdjustment { get; set; }
+    public List<int> MinuteAdjustments { get; set => SetProperty(ref field, value); }
+    public int SelectedMinuteAdjustment { get; set => SetProperty(ref field, value); }
 
-    public bool IsTimeShown { get; set; }
-    public bool IsTimeShownCheckBoxVisible { get; set; }
+    public bool IsTimeShown { get; set => SetProperty(ref field, value); }
+    public bool IsTimeShownCheckBoxVisible { get; set => SetProperty(ref field, value); }
 
-    public bool ShowMinuteAdjustmentPicker { get; set; }
-    public bool ShowDynamicPrayerTimeProviderPicker { get; set; }
+    public bool ShowMinuteAdjustmentPicker { get; set => SetProperty(ref field, value); }
+    public bool ShowDynamicPrayerTimeProviderPicker { get; set => SetProperty(ref field, value); }
 
-    public ISettingConfigurationViewModel CustomSettingConfigurationViewModel { get; set; }
+    public ISettingConfigurationViewModel CustomSettingConfigurationViewModel { get; set => SetProperty(ref field, value); }
 
-    public DynamicProfile Profile { get; set; }
+    public DynamicProfile Profile { get; set => SetProperty(ref field, value); }
 
     #endregion properties
 

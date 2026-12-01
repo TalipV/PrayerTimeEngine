@@ -5,7 +5,6 @@ using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 using PrayerTimeEngine.Presentation.Services.Navigation;
 using PrayerTimeEngine.Presentation.Services.SettingsContentPageFactory;
-using PropertyChanged;
 
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
 
@@ -17,7 +16,6 @@ public abstract class CustomBaseViewModel : BaseViewModel
     public abstract void Initialize(params object[] parameter);
 }
 
-[AddINotifyPropertyChangedInterface]
 public partial class SettingsHandlerPageViewModel(
         SettingsContentPageFactory settingsContentPageFactory,
         TimeTypeAttributeService timeTypeAttributeService
@@ -34,9 +32,9 @@ public partial class SettingsHandlerPageViewModel(
     public List<SettingsContentPage> SettingsContentPages = [];
 
     /// <summary>The section the page configures, e.g. Fajr. Shown as the page title.</summary>
-    public ETimeSection Section { get; private set; }
+    public ETimeSection Section { get; private set => SetProperty(ref field, value); }
 
-    public string ProfileName { get; private set; } = string.Empty;
+    public string ProfileName { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     #endregion properties
 
