@@ -1,6 +1,7 @@
 using PrayerTimeEngine.Presentation.Pages.DatabaseTables;
 using PrayerTimeEngine.Presentation.Pages.LogViewer;
 using PrayerTimeEngine.Presentation.Pages.Main;
+using PrayerTimeEngine.Presentation.Pages.ProfileOrder;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
 
 namespace PrayerTimeEngine.Presentation.Services.Navigation;
@@ -26,6 +27,7 @@ public class NavigationService(
             [typeof(SettingsHandlerPageViewModel)] = typeof(SettingsHandlerPage),
             [typeof(DatabaseTablesPageViewModel)] = typeof(DatabaseTablesPage),
             [typeof(LogsPageViewModel)] = typeof(LogsPage),
+            [typeof(ProfileOrderPageViewModel)] = typeof(ProfileOrderPage),
         };
 
     public async Task NavigateTo<TViewModel>(params object[] parameter)

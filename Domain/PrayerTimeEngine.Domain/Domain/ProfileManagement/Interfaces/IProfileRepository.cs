@@ -12,6 +12,8 @@ public interface IProfileRepository
     Task<List<Profile>> GetProfiles(CancellationToken cancellationToken);
     Task SaveProfile(Profile profile, CancellationToken cancellationToken);
     Task SaveProfiles(ICollection<Profile> profiles, CancellationToken cancellationToken);
+    /// <summary>Numbers the profiles' SequenceNo in the given order (1, 2, 3, ...).</summary>
+    Task ChangeProfileOrder(IReadOnlyList<int> orderedProfileIDs, CancellationToken cancellationToken);
 
     Task UpdateLocationConfig(DynamicProfile profile, ProfilePlaceInfo placeInfo, List<(EDynamicPrayerTimeProviderType DynamicPrayerTimeProvider, BaseLocationData LocationData)> locationDataByDynamicPrayerTimeProvider, string newProfileName, CancellationToken cancellationToken);
     /// <summary>Adds or replaces the location data of the given providers without touching the place or the other providers.</summary>

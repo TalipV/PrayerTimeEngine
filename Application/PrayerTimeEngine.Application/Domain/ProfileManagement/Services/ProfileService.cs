@@ -574,6 +574,16 @@ public class ProfileService(
         BumpProfileVersion(profile.ID);
     }
 
+    public async Task ChangeProfileOrder(IReadOnlyList<int> orderedProfileIDs, CancellationToken cancellationToken)
+    {
+        await profileRepository.ChangeProfileOrder(orderedProfileIDs, cancellationToken).ConfigureAwait(false);
+
+        foreach (int profileID in orderedProfileIDs)
+        {
+            BumpProfileVersion(profileID);
+        }
+    }
+
     public ZonedDateTime GetCurrentZonedDateTime(DynamicProfile profile)
     {
         return systemInfoService.GetCurrentInstant()

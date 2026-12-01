@@ -180,6 +180,21 @@
   <data name="Menu_CreateMosqueProfile" xml:space="preserve">
     <value>New mosque profile</value>
   </data>
+  <data name="Menu_ProfileOrder" xml:space="preserve">
+    <value>Arrange profiles</value>
+  </data>
+  <data name="ProfileOrder_Title" xml:space="preserve">
+    <value>Arrange profiles</value>
+  </data>
+  <data name="ProfileOrder_Hint" xml:space="preserve">
+    <value>Hold a profile (e.g. at the grip ☰ on the left) and drag it to the desired place. The order is saved immediately.</value>
+  </data>
+  <data name="ProfileOrder_KindDynamic" xml:space="preserve">
+    <value>Calculated times</value>
+  </data>
+  <data name="ProfileOrder_KindMosque" xml:space="preserve">
+    <value>Mosque</value>
+  </data>
   <data name="Menu_OpenMosqueWebPage" xml:space="preserve">
     <value>Open the mosque's prayer time website</value>
   </data>

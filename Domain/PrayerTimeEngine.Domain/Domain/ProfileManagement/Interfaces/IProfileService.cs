@@ -47,6 +47,9 @@ public interface IProfileService
     Task<MosqueProfile> CreateNewMosqueProfile(EMosquePrayerTimeProviderType selectedItem, string externalID, string? mosqueName, CancellationToken cancellationToken);
     DateTimeZone GetDateTimeZone(Profile profile);
     Task ChangeProfileName(Profile profile, string newProfileName, CancellationToken cancellationToken);
+
+    /// <summary>Stores the order in which the profiles are shown (the first ID is shown first).</summary>
+    Task ChangeProfileOrder(IReadOnlyList<int> orderedProfileIDs, CancellationToken cancellationToken);
     ZonedDateTime GetCurrentZonedDateTime(DynamicProfile profile);
 
     /// <summary>

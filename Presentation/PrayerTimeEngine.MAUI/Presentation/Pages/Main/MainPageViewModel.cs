@@ -20,6 +20,7 @@ using PrayerTimeEngine.Core.Domain.ProfileManagement.Models;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Pages.DatabaseTables;
 using PrayerTimeEngine.Presentation.Pages.LogViewer;
+using PrayerTimeEngine.Presentation.Pages.ProfileOrder;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsHandler;
 using PrayerTimeEngine.Presentation.Services;
 using PrayerTimeEngine.Presentation.Services.Navigation;
@@ -481,6 +482,15 @@ public partial class MainPageViewModel(
     public async Task ShowLogs()
     {
         await navigationService.NavigateTo<LogsPageViewModel>();
+    }
+
+    /// <summary>Opens the list in which the profiles can be reordered; every stored change is taken over here at once.</summary>
+    public async Task ShowProfileOrder()
+    {
+        int? currentProfileID = CurrentProfile?.ID;
+        Func<Task> onOrderChanged = () => ReloadProfiles(currentProfileID ?? 1);
+
+        await navigationService.NavigateTo<ProfileOrderPageViewModel>(onOrderChanged);
     }
 
     public string GetPrayerTimeConfigDisplayText()

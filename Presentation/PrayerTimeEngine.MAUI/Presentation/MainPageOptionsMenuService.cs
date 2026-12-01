@@ -33,6 +33,7 @@ internal class MainPageOptionsMenuService(
         ChangeProfileName,
         CreateProfile,
         CreateMosqueProfile,
+        ProfileOrder,
         OpenMosqueWebPage,
         DeleteProfile,
         TimeConfigurationOverview,
@@ -56,6 +57,7 @@ internal class MainPageOptionsMenuService(
             new(nameof(EOptionsMenuAction.ChangeProfileName), AppResources.Menu_ChangeProfileName),
             new(nameof(EOptionsMenuAction.CreateProfile), AppResources.Menu_CreateProfile),
             new(nameof(EOptionsMenuAction.CreateMosqueProfile), AppResources.Menu_CreateMosqueProfile),
+            new(nameof(EOptionsMenuAction.ProfileOrder), AppResources.Menu_ProfileOrder),
         ];
 
         if (viewModel.CurrentProfile is MosqueProfile)
@@ -203,6 +205,10 @@ internal class MainPageOptionsMenuService(
 
                 case EOptionsMenuAction.CreateMosqueProfile:
                     await CreateMosqueProfile(sharedText: null, cancellationToken);
+                    break;
+
+                case EOptionsMenuAction.ProfileOrder:
+                    await viewModel.ShowProfileOrder();
                     break;
 
                 case EOptionsMenuAction.OpenMosqueWebPage:

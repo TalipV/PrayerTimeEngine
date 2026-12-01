@@ -37,7 +37,32 @@ public class ProfileRepository(
         using AppDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await IncludeGeneralData(dbContext.Profiles)
             .AsNoTracking()
+            .OrderBy(x => x.SequenceNo)
+            .ThenBy(x => x.ID)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task ChangeProfileOrder(IReadOnlyList<int> orderedProfileIDs, CancellationToken cancellationToken)
+    {
+        using AppDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        List<Profile> trackedProfiles = await dbContext.Profiles.ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var positionByProfileID = orderedProfileIDs
+            .Select((profileID, index) => (profileID, index))
+            .DistinctBy(x => x.profileID)
+            .ToDictionary(x => x.profileID, x => x.index);
+
+        // profiles missing in the given order (e.g. created meanwhile) keep their relative order behind the given ones
+        int sequenceNo = 1;
+        foreach (Profile profile in trackedProfiles
+            .OrderBy(x => positionByProfileID.GetValueOrDefault(x.ID, int.MaxValue))
+            .ThenBy(x => x.SequenceNo)
+            .ThenBy(x => x.ID))
+        {
+            profile.SequenceNo = sequenceNo++;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task SaveProfile(Profile profile, CancellationToken cancellationToken)

@@ -10,6 +10,7 @@ using PrayerTimeEngine.Core.Infrastructure;
 using PrayerTimeEngine.Presentation.Pages.DatabaseTables;
 using PrayerTimeEngine.Presentation.Pages.LogViewer;
 using PrayerTimeEngine.Presentation.Pages.Main;
+using PrayerTimeEngine.Presentation.Pages.ProfileOrder;
 using PrayerTimeEngine.Presentation.Pages.QiblahFinder;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
@@ -236,6 +237,8 @@ public static class MauiProgram
         serviceCollection.AddTransient<DatabaseTablesPageViewModel>();
         serviceCollection.AddTransient<LogsPage>();
         serviceCollection.AddTransient<LogsPageViewModel>();
+        serviceCollection.AddTransient<ProfileOrderPage>();
+        serviceCollection.AddTransient<ProfileOrderPageViewModel>();
         serviceCollection.AddSingleton(InMemoryLogStore.Instance);
 
         serviceCollection.AddTransient<QiblahMapPage>();

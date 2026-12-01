@@ -221,6 +221,21 @@
   <data name="Menu_CreateMosqueProfile" xml:space="preserve">
     <value>Neues Moschee-Profil erstellen</value>
   </data>
+  <data name="Menu_ProfileOrder" xml:space="preserve">
+    <value>Profile anordnen</value>
+  </data>
+  <data name="ProfileOrder_Title" xml:space="preserve">
+    <value>Profile anordnen</value>
+  </data>
+  <data name="ProfileOrder_Hint" xml:space="preserve">
+    <value>Ein Profil (z. B. am Griff ☰ links) gedrückt halten und an die gewünschte Stelle ziehen. Die Reihenfolge wird sofort gespeichert.</value>
+  </data>
+  <data name="ProfileOrder_KindDynamic" xml:space="preserve">
+    <value>Berechnete Zeiten</value>
+  </data>
+  <data name="ProfileOrder_KindMosque" xml:space="preserve">
+    <value>Moschee</value>
+  </data>
   <data name="Menu_OpenMosqueWebPage" xml:space="preserve">
     <value>Internetseite der Moschee-Zeiten öffnen</value>
   </data>

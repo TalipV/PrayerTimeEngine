@@ -221,4 +221,49 @@ public class ProfileServiceTests : BaseTest
         GenericSettingConfiguration fajrStartConfig = profileService.GetTimeConfig(profile, ETimeType.FajrStart);
         fajrStartConfig.Source.Should().Be(EDynamicPrayerTimeProviderType.Semerkand);
     }
+
+    [Fact]
+    public async Task ChangeProfileOrder_NewOrder_ProfilesAreLoadedInNewOrder()
+    {
+        // ARRANGE
+        ServiceProvider serviceProvider = GetServiceProvider();
+
+        using AppDbContext dbContext = serviceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
+        IProfileService profileService = serviceProvider.GetRequiredService<IProfileService>();
+
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestDynamicProfile(profileID: 1, profileName: "A", profileSequenceNo: 1));
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestMosqueProfile(profileID: 2, profileName: "B", profileSequenceNo: 2));
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestDynamicProfile(profileID: 3, profileName: "C", profileSequenceNo: 3));
+        await dbContext.SaveChangesAsync();
+
+        // ACT
+        await profileService.ChangeProfileOrder([3, 1, 2], default);
+        List<Profile> profiles = await profileService.GetProfiles(default);
+
+        // ASSERT
+        profiles.Select(x => x.ID).Should().Equal(3, 1, 2);
+        profiles.Select(x => x.SequenceNo).Should().Equal(1, 2, 3);
+    }
+
+    [Fact]
+    public async Task ChangeProfileOrder_ProfileMissingInOrder_MissingProfileIsPlacedAtTheEnd()
+    {
+        // ARRANGE
+        ServiceProvider serviceProvider = GetServiceProvider();
+
+        using AppDbContext dbContext = serviceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
+        IProfileService profileService = serviceProvider.GetRequiredService<IProfileService>();
+
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestDynamicProfile(profileID: 1, profileName: "A", profileSequenceNo: 1));
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestMosqueProfile(profileID: 2, profileName: "B", profileSequenceNo: 2));
+        await dbContext.Profiles.AddAsync(TestDataHelper.CreateCompleteTestDynamicProfile(profileID: 3, profileName: "C", profileSequenceNo: 3));
+        await dbContext.SaveChangesAsync();
+
+        // ACT
+        await profileService.ChangeProfileOrder([3, 2], default);
+        List<Profile> profiles = await profileService.GetProfiles(default);
+
+        // ASSERT
+        profiles.Select(x => x.ID).Should().Equal(3, 2, 1);
+    }
 }
