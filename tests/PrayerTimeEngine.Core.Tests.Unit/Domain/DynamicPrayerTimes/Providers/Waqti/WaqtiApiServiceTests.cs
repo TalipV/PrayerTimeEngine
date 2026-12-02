@@ -20,7 +20,7 @@ public class WaqtiApiServiceTests : BaseTest
         _mockHttpMessageHandler = new MockHttpMessageHandler();
         var httpClient = new HttpClient(_mockHttpMessageHandler)
         {
-            BaseAddress = new Uri(@"https://www.waqti.app/")
+            BaseAddress = new Uri(@"https://api.waqti.app/")
         };
         _waqtiApiClient = RestService.ForGenerated<IWaqtiApiClient>(httpClient, RefitJsonContext.Default);
     }
@@ -75,7 +75,7 @@ public class WaqtiApiServiceTests : BaseTest
 
         // ASSERT
         requestMethod.Should().Be(HttpMethod.Post);
-        requestUri.Should().Be("https://www.waqti.app/api/quarkus/prayer/times_monthCustom");
+        requestUri.Should().Be("https://api.waqti.app/prayer/times_monthCustom");
         requestContentType.Should().Be("application/json");
         requestBody.Should().Be(
             """{"latitude":47.2692124,"longitude":11.4041024,"elevation":0,"timezone":"Europe/Vienna","year":2023,"month":7,"method":"Mwl2007"}""");

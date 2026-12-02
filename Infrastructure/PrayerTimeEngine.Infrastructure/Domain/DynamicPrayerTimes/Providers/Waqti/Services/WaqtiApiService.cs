@@ -5,10 +5,11 @@ using Refit;
 namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Services;
 
 // Refit twin: the HTTP-specific contract. Infrastructure implementation detail.
-// waqti.app has no official API; this is the endpoint its "Mosque Schedule Generator" page uses.
+// Official Waqti REST API (https://api.waqti.app, see https://www.waqti.app/developers), used
+// without an API key and therefore rate-limited. See docs/waqti-api.md for the API key option.
 internal interface IWaqtiApiClient
 {
-    [Post("/api/quarkus/prayer/times_monthCustom")]
+    [Post("/prayer/times_monthCustom")]
     Task<List<WaqtiDailyPrayerTimesResponseDTO>> GetMonthPrayerTimesAsync(
         [Body] WaqtiMonthPrayerTimesRequestDTO request,
         CancellationToken cancellationToken);

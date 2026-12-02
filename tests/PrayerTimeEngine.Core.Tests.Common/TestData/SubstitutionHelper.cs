@@ -27,7 +27,7 @@ public class SubstitutionHelper
     private const string SEMERKAND_BASE_URL = @"https://semerkandtakvimi.com/api";
     private const string FAZILET_BASE_URL = @"https://backend.fazilettakvimi.com/content/public";
     private const string MUWAQQIT_BASE_URL = @"https://www.muwaqqit.com";
-    private const string WAQTI_BASE_URL = @"https://www.waqti.app";
+    private const string WAQTI_BASE_URL = @"https://api.waqti.app";
 
     public static ISemerkandApiService GetMockedSemerkandApiService()
     {
@@ -95,7 +95,7 @@ public class SubstitutionHelper
         static HttpResponseMessage HandleRequestFunc(HttpRequestMessage request)
         {
             if (request.Method != HttpMethod.Post
-                || request.RequestUri.AbsoluteUri != $"{WAQTI_BASE_URL}/api/quarkus/prayer/times_monthCustom")
+                || request.RequestUri.AbsoluteUri != $"{WAQTI_BASE_URL}/prayer/times_monthCustom")
             {
                 throw new Exception($"No response registered for {request.Method} {request.RequestUri.AbsoluteUri}");
             }

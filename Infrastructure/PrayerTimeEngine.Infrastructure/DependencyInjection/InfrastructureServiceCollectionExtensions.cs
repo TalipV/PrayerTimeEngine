@@ -133,8 +133,9 @@ public static class InfrastructureServiceCollectionExtensions
         // WAQTI
         services.AddTransient<IWaqtiRepository, WaqtiRepository>();
         services.AddTransient<IPrayerTimeCacheCleaner, WaqtiRepository>();
-        // no announced limit (one request returns a whole month)
-        AddResilientRefitClient<IWaqtiApiClient>(services, "https://www.waqti.app/",
+        // official API without a key: rate-limited, limit not announced (one request returns a
+        // whole month); an X-API-Key would lift it, see docs/waqti-api.md
+        AddResilientRefitClient<IWaqtiApiClient>(services, "https://api.waqti.app/",
             CreateThrottleOptions("Waqti", minRequestIntervalMs: 100));
         services.AddTransient<IWaqtiApiService, WaqtiApiService>();
     }
