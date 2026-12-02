@@ -1,3 +1,4 @@
+using CommunityToolkit.Maui.Markup;
 using Microsoft.Maui.Controls.Shapes;
 using static CommunityToolkit.Maui.Markup.GridRowsColumns;
 using PrayerTimeEngine.Presentation.Localization;
@@ -10,7 +11,8 @@ public partial class SettingsContentPage : ContentPage
 
     private StackLayout _configurableUIContainer;
 
-    private Picker _dynamicPrayerTimeProviderPicker;
+    private VerticalStackLayout _calculationSourceSection;
+    private VerticalStackLayout _calculationSourceList;
     private Picker _minuteAdjustmentPicker;
 
     private Label _dynamicPrayerTimeProviderPickerLabel;
@@ -35,10 +37,19 @@ public partial class SettingsContentPage : ContentPage
     private VerticalStackLayout CreateUI()
     {
         _dynamicPrayerTimeProviderPickerLabel = CreateFieldLabel(AppResources.Settings_CalculationSource);
-        _dynamicPrayerTimeProviderPicker = CreatePicker();
+        _calculationSourceList = new VerticalStackLayout { Spacing = 6 };
+        BindableLayout.SetItemTemplate(_calculationSourceList, new DataTemplate(CreateCalculationSourceRow));
 
-        Label minuteAdjustmentLabel = CreateFieldLabel(AppResources.Settings_MinuteAdjustment);
+        var minuteAdjustmentLabel = new Label
+        {
+            Text = AppResources.Settings_MinuteAdjustment,
+            TextColor = AppColors.Text,
+            FontSize = 15,
+            VerticalOptions = LayoutOptions.Center
+        };
         _minuteAdjustmentPicker = CreatePicker();
+        _minuteAdjustmentPicker.WidthRequest = 90;
+        _minuteAdjustmentPicker.HorizontalTextAlignment = TextAlignment.End;
 
         _isTimeShownCheckBoxLabel = new Label
         {
@@ -54,17 +65,18 @@ public partial class SettingsContentPage : ContentPage
             VerticalOptions = LayoutOptions.Center
         };
 
-        var fieldGrid = new Grid
+        _calculationSourceSection = new VerticalStackLayout
         {
-            ColumnSpacing = 16,
-            RowSpacing = 2,
-            RowDefinitions = Rows.Define(GridLength.Auto, GridLength.Auto),
-            ColumnDefinitions = Columns.Define(GridLength.Star, GridLength.Star)
+            Spacing = 6,
+            Children = { _dynamicPrayerTimeProviderPickerLabel, _calculationSourceList }
         };
-        fieldGrid.Add(_dynamicPrayerTimeProviderPickerLabel, column: 0, row: 0);
-        fieldGrid.Add(_dynamicPrayerTimeProviderPicker, column: 0, row: 1);
-        fieldGrid.Add(minuteAdjustmentLabel, column: 1, row: 0);
-        fieldGrid.Add(_minuteAdjustmentPicker, column: 1, row: 1);
+
+        var minuteAdjustmentRow = new Grid
+        {
+            ColumnDefinitions = Columns.Define(GridLength.Star, GridLength.Auto)
+        };
+        minuteAdjustmentRow.Add(minuteAdjustmentLabel, column: 0);
+        minuteAdjustmentRow.Add(_minuteAdjustmentPicker, column: 1);
 
         _isTimeShownRow = new Grid
         {
@@ -87,7 +99,7 @@ public partial class SettingsContentPage : ContentPage
             Content = new VerticalStackLayout
             {
                 Spacing = 14,
-                Children = { fieldGrid, _isTimeShownRow, _configurableUIContainer }
+                Children = { _calculationSourceSection, minuteAdjustmentRow, _isTimeShownRow, _configurableUIContainer }
             }
         };
 
@@ -121,6 +133,99 @@ public partial class SettingsContentPage : ContentPage
         };
     }
 
+    /// <summary>
+    /// One calculation source: a selectable field with a radio mark and the name, and to its right
+    /// a short link to the provider's website, so the user sees who is behind the source. The link
+    /// sits outside the selectable field, so tapping it does not also select the source.
+    /// </summary>
+    private static View CreateCalculationSourceRow()
+    {
+        Ellipse radioDot = new Ellipse
+        {
+            WidthRequest = 8,
+            HeightRequest = 8,
+            Fill = AppColors.Accent,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center
+        }
+        .Bind(IsVisibleProperty, nameof(CalculationSourceOption.IsSelected));
+
+        var radioMark = new Grid
+        {
+            WidthRequest = 18,
+            HeightRequest = 18,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Ellipse
+                {
+                    StrokeThickness = 2,
+                    WidthRequest = 18,
+                    HeightRequest = 18
+                }
+                .Bind(Shape.StrokeProperty, nameof(CalculationSourceOption.IsSelected),
+                    convert: (bool isSelected) => (Brush)(isSelected ? AppColors.Accent : AppColors.TextMuted)),
+                radioDot
+            }
+        };
+
+        Label nameLabel = new Label
+        {
+            TextColor = AppColors.Text,
+            FontSize = 15,
+            VerticalOptions = LayoutOptions.Center
+        }
+        .Bind(Label.TextProperty, nameof(CalculationSourceOption.Name));
+
+        var selectableContent = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = Columns.Define(GridLength.Auto, GridLength.Star)
+        };
+        selectableContent.Add(radioMark, column: 0);
+        selectableContent.Add(nameLabel, column: 1);
+
+        Border selectableField = new Border
+        {
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(12, 10),
+            Content = selectableContent
+        }
+        .Bind(Border.BackgroundColorProperty, nameof(CalculationSourceOption.IsSelected),
+            convert: (bool isSelected) => isSelected ? AppColors.Surface : AppColors.Card)
+        .Bind(Border.StrokeProperty, nameof(CalculationSourceOption.IsSelected),
+            convert: (bool isSelected) => (Brush)(isSelected ? AppColors.Accent : AppColors.Border));
+        selectableField.GestureRecognizers.Add(
+            new TapGestureRecognizer()
+            .Bind(TapGestureRecognizer.CommandProperty, nameof(CalculationSourceOption.SelectCommand)));
+
+        Label websiteLink = new Label
+        {
+            TextColor = AppColors.Accent,
+            FontSize = 13,
+            TextDecorations = TextDecorations.Underline,
+            VerticalOptions = LayoutOptions.Center,
+            // a larger touch target than the small text alone
+            Padding = new Thickness(4, 10)
+        }
+        .Bind(Label.TextProperty, nameof(CalculationSourceOption.WebsiteText))
+        .Bind(IsVisibleProperty, nameof(CalculationSourceOption.HasWebsite));
+        websiteLink.GestureRecognizers.Add(
+            new TapGestureRecognizer()
+            .Bind(TapGestureRecognizer.CommandProperty, nameof(CalculationSourceOption.OpenWebsiteCommand)));
+
+        var row = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = Columns.Define(GridLength.Star, GridLength.Auto)
+        };
+        row.Add(selectableField, column: 0);
+        row.Add(websiteLink, column: 1);
+
+        return row;
+    }
+
     private void OnInitializeCustomUI_EventTrigger()
     {
         ConfigureCustomUISection();
@@ -145,10 +250,8 @@ public partial class SettingsContentPage : ContentPage
 
     public void AddDataBindings()
     {
-        _dynamicPrayerTimeProviderPicker.SetBinding(Picker.ItemsSourceProperty, nameof(SettingsContentPageViewModel.DynamicPrayerTimeProviders), BindingMode.Default);
-        _dynamicPrayerTimeProviderPicker.SetBinding(Picker.SelectedItemProperty, nameof(SettingsContentPageViewModel.SelectedDynamicPrayerTimeProvider), BindingMode.TwoWay);
-        _dynamicPrayerTimeProviderPickerLabel.SetBinding(IsVisibleProperty, nameof(SettingsContentPageViewModel.ShowDynamicPrayerTimeProviderPicker), BindingMode.Default);
-        _dynamicPrayerTimeProviderPicker.SetBinding(IsVisibleProperty, nameof(SettingsContentPageViewModel.ShowDynamicPrayerTimeProviderPicker), BindingMode.Default);
+        _calculationSourceList.SetBinding(BindableLayout.ItemsSourceProperty, nameof(SettingsContentPageViewModel.CalculationSourceOptions), BindingMode.Default);
+        _calculationSourceSection.SetBinding(IsVisibleProperty, nameof(SettingsContentPageViewModel.ShowDynamicPrayerTimeProviderPicker), BindingMode.Default);
 
         _minuteAdjustmentPicker.SetBinding(Picker.ItemsSourceProperty, nameof(SettingsContentPageViewModel.MinuteAdjustments), BindingMode.Default);
         _minuteAdjustmentPicker.SetBinding(Picker.SelectedItemProperty, nameof(SettingsContentPageViewModel.SelectedMinuteAdjustment), BindingMode.TwoWay);

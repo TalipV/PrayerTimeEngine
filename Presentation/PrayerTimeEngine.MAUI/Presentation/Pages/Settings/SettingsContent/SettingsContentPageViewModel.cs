@@ -11,7 +11,8 @@ namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 
 public class SettingsContentPageViewModel(
         IProfileService profileService,
-        TimeTypeAttributeService timeTypeAttributeService
+        TimeTypeAttributeService timeTypeAttributeService,
+        IBrowser browser
     ) : ObservableObject
 {
     #region static fields
@@ -53,7 +54,7 @@ public class SettingsContentPageViewModel(
     public string TabTitle { get; set => SetProperty(ref field, value); }
     public ETimeType TimeType { get; set => SetProperty(ref field, value); }
 
-    public List<EDynamicPrayerTimeProviderType> DynamicPrayerTimeProviders { get; set => SetProperty(ref field, value); }
+    public List<CalculationSourceOption> CalculationSourceOptions { get; set => SetProperty(ref field, value); } = [];
     public EDynamicPrayerTimeProviderType SelectedDynamicPrayerTimeProvider
     {
         get;
@@ -84,7 +85,7 @@ public class SettingsContentPageViewModel(
         ShowDynamicPrayerTimeProviderPicker = !timeTypeAttributeService.ConfigurableSimpleTypes.Contains(timeType);
         IsTimeShownCheckBoxVisible = !timeTypeAttributeService.NotHideableTypes.Contains(timeType);
 
-        DynamicPrayerTimeProviders = GetDynamicPrayerTimeProvider();
+        CalculationSourceOptions = CreateCalculationSourceOptions();
         MinuteAdjustments = GetMinuteAdjustmentSource();
 
         Profile = profile;
@@ -104,6 +105,11 @@ public class SettingsContentPageViewModel(
 
     public void OnSelectedDynamicPrayerTimeProviderChanged()
     {
+        foreach (CalculationSourceOption option in CalculationSourceOptions)
+        {
+            option.IsSelected = option.Source == SelectedDynamicPrayerTimeProvider;
+        }
+
         if (!_isInitialized)
         {
             return;
@@ -158,14 +164,34 @@ public class SettingsContentPageViewModel(
             };
     }
 
-    private List<EDynamicPrayerTimeProviderType> GetDynamicPrayerTimeProvider()
+    private List<CalculationSourceOption> CreateCalculationSourceOptions()
     {
         if (!timeTypeAttributeService.TimeTypeCompatibleSources.TryGetValue(TimeType, out IReadOnlyList<EDynamicPrayerTimeProviderType> dynamicPrayerTimeProviders))
         {
             return [];
         }
 
-        return [.. dynamicPrayerTimeProviders];
+        return [.. dynamicPrayerTimeProviders.Select(CreateCalculationSourceOption)];
+    }
+
+    private CalculationSourceOption CreateCalculationSourceOption(EDynamicPrayerTimeProviderType source)
+    {
+        (string Text, Uri Url)? website = CalculationSourceWebsites.Get(source);
+
+        return new CalculationSourceOption
+        {
+            Source = source,
+            Name = source.ToString(),
+            WebsiteText = website?.Text,
+            SelectCommand = new Command(() => SelectedDynamicPrayerTimeProvider = source),
+            OpenWebsiteCommand = new Command(async () =>
+            {
+                if (website is not null)
+                {
+                    await browser.OpenAsync(website.Value.Url);
+                }
+            })
+        };
     }
 
     private List<int> GetMinuteAdjustmentSource()
