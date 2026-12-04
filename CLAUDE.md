@@ -153,12 +153,15 @@ able to ask of any rule, number or choice where it comes from and get an exact a
 - **Raising the version is Claude's job.** Whenever a change to the app lands on `main`, raise
   `ApplicationDisplayVersion` in the same commit, once per push, at the highest level any of the
   pushed changes needs:
-  - **PATCH** (`0.3.1` → `0.3.2`): bug fixes, text or translation fixes, small UI polish.
+  - **PATCH** (`0.3.1` → `0.3.2`): bug fixes, text or translation fixes, small UI polish, and
+    **every other change to code that ends up in the APK**, however small: also a refactoring
+    without a behaviour change (e.g. `""` replaced by `string.Empty`). Two builds with different
+    code never carry the same version (Talip, 2026-12-04).
   - **MINOR** (`0.3.2` → `0.4.0`): new features, noticeable behaviour changes, changed prayer
     time results, and changes that break stored data, settings or profiles.
   - **MAJOR**: only when the user asks for it.
-  - **No bump**: changes that do not reach the app (tests, docs, CI, refactoring without a
-    behaviour change).
+  - **No bump**: only changes that do not reach the APK at all (test projects, docs, CI, tools,
+    comments in `CLAUDE.md`). A refactoring of app code is **not** one of them: it is a PATCH.
 - **When in doubt** (PATCH or MINOR, bump or not), ask the user before committing.
 - Name the new version in the commit message body (e.g. `Version 0.4.0.`).
 
