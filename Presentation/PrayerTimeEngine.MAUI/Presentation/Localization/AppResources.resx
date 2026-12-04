@@ -760,4 +760,19 @@ Nisab: {4:N2} € ({5:N2} g)</value>
   <data name="ExtremeTime_Latest" xml:space="preserve">
     <value>Späteste</value>
   </data>
+  <data name="UpdateCheck_Title" xml:space="preserve">
+    <value>Update verfügbar</value>
+  </data>
+  <data name="UpdateCheck_Message" xml:space="preserve">
+    <value>Installiert: {0}
+Neu: {1}</value>
+    <comment>{0} = installed version, {1} = released version</comment>
+  </data>
+  <data name="UpdateCheck_OpenDownloadPage" xml:space="preserve">
+    <value>Downloadseite öffnen</value>
+  </data>
+  <data name="UpdateCheck_SkipVersion" xml:space="preserve">
+    <value>Version überspringen</value>
+    <comment>Button: do not tell me about this version again</comment>
+  </data>
 </root>

@@ -675,4 +675,17 @@ Nisab: €{4:N2} ({5:N2} g)</value>
   <data name="ExtremeTime_Latest" xml:space="preserve">
     <value>Latest</value>
   </data>
+  <data name="UpdateCheck_Title" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="UpdateCheck_Message" xml:space="preserve">
+    <value>Installed: {0}
+New: {1}</value>
+  </data>
+  <data name="UpdateCheck_OpenDownloadPage" xml:space="preserve">
+    <value>Open download page</value>
+  </data>
+  <data name="UpdateCheck_SkipVersion" xml:space="preserve">
+    <value>Skip version</value>
+  </data>
 </root>

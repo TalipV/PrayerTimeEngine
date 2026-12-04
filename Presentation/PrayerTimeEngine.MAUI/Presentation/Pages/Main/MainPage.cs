@@ -4,6 +4,7 @@ using Microsoft.Maui.Controls.Shapes;
 using NodaTime;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
+using PrayerTimeEngine.Presentation.Services;
 using PrayerTimeEngine.Presentation.Services.MosqueSharing;
 using PrayerTimeEngine.Presentation.Views.MosquePrayerTimes;
 using PrayerTimeEngine.Presentation.Views.PrayerTimeGraphic;
@@ -21,6 +22,7 @@ public partial class MainPage : ContentPage
     private readonly ISystemInfoService _systemInfoService;
     private readonly MainPageOptionsMenuService _mainPageOptionsMenuService;
     private readonly IMosqueShareTarget _mosqueShareTarget;
+    private readonly UpdateCheckService _updateCheckService;
 
     public MainPage(
             IDispatcher dispatcher,
@@ -28,6 +30,7 @@ public partial class MainPage : ContentPage
             IPreferenceService preferenceService,
             ISystemInfoService systemInfoService,
             IMosqueShareTarget mosqueShareTarget,
+            UpdateCheckService updateCheckService,
             PrayerTimeGraphicView prayerTimeGraphicView
         )
     {
@@ -36,6 +39,7 @@ public partial class MainPage : ContentPage
         _preferenceService = preferenceService;
         _systemInfoService = systemInfoService;
         _mosqueShareTarget = mosqueShareTarget;
+        _updateCheckService = updateCheckService;
 
         // provide all constructor service params automatically through DI but add MainPage param ('this') manually
         _mainPageOptionsMenuService = ActivatorUtilities.CreateInstance<MainPageOptionsMenuService>(
@@ -98,6 +102,7 @@ public partial class MainPage : ContentPage
     private void App_Resumed()
     {
         Task.Run(_viewModel.OnActualAppearing);
+        _ = _updateCheckService.OnMainPageInForegroundAsync(this);
     }
 
     /// <summary>
@@ -117,6 +122,7 @@ public partial class MainPage : ContentPage
         NavigationPage.SetTitleView(this, _titleGrid);
 
         Task.Run(_viewModel.OnActualAppearing);
+        _ = _updateCheckService.OnMainPageInForegroundAsync(this);
 
         // a mosque was shared from another app, but the system had closed the app in the meantime and
         // started it anew for the share: continue with the dialog for the new mosque profile

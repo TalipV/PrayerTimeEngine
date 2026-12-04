@@ -213,6 +213,7 @@ public static class MauiProgram
         serviceCollection.AddTransient<ProfileOverviewTextService>();
         serviceCollection.AddTransient<FavoritePlacesService>();
         serviceCollection.AddTransient<WelcomeService>();
+        serviceCollection.AddSingleton<UpdateCheckService>();
 
         serviceCollection.AddTransient<MainPage>();
         serviceCollection.AddTransient<MainPageViewModel>();
