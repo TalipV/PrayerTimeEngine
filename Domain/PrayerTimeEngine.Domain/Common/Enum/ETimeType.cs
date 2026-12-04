@@ -23,7 +23,7 @@ public enum ETimeType
     [DegreeTimeType]
     FajrGhalas = 120,
 
-    [TimeTypeSupportedBy(EDynamicPrayerTimeProviderType.None, EDynamicPrayerTimeProviderType.Muwaqqit, EDynamicPrayerTimeProviderType.Waqti)]
+    [TimeTypeSupportedBy(EDynamicPrayerTimeProviderType.None, EDynamicPrayerTimeProviderType.Muwaqqit, EDynamicPrayerTimeProviderType.Waqti, EDynamicPrayerTimeProviderType.Acaroglu)]
     [TimeTypeForSection(ETimeSection.Fajr)]
     [DegreeTimeType]
     FajrKaraha = 130,
@@ -144,7 +144,7 @@ public enum ETimeType
 
     #region General
 
-    [TimeTypeSupportedBy(EDynamicPrayerTimeProviderType.Muwaqqit)]
+    [TimeTypeSupportedBy(EDynamicPrayerTimeProviderType.Muwaqqit, EDynamicPrayerTimeProviderType.Acaroglu)]
     [TimeTypeForSection(ETimeSection.General)]
     QiblaTime = 1000,
 

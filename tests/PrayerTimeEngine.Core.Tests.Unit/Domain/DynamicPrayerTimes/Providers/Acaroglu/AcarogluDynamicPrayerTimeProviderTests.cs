@@ -159,6 +159,28 @@ public class AcarogluDynamicPrayerTimeProviderTests
         _provider.GetUnsupportedTimeTypes().Should().BeEmpty();
     }
 
+    // the settings only offer a source for a time that names it in its attribute
+    [Fact]
+    public void TimeTypeCompatibleSources_EveryTimeTheProviderCalculates_OffersIt()
+    {
+        // ARRANGE
+        var timeTypeAttributeService = new PrayerTimeEngine.Core.Domain.TimeTypeAttributeService();
+
+        // ACT
+        List<ETimeType> calculatedTimeTypes =
+            [.. Enum.GetValues<ETimeType>().Where(x => AcarogluDynamicPrayerTimeProvider.GetPhenomenon(x) is not null)];
+
+        // more than the calculated ones: times the app derives itself name the source too
+        List<ETimeType> offeredTimeTypes =
+            [.. timeTypeAttributeService.TimeTypeCompatibleSources
+                .Where(x => x.Value.Contains(EDynamicPrayerTimeProviderType.Acaroglu))
+                .Select(x => x.Key)];
+
+        // ASSERT
+        calculatedTimeTypes.Should().Contain([ETimeType.FajrKaraha, ETimeType.QiblaTime]);
+        offeredTimeTypes.Should().Contain(calculatedTimeTypes);
+    }
+
     [Fact]
     public async Task GetPrayerTimesAsync_FajrKaraha_UsesTheDegreeOfItsConfiguration()
     {
