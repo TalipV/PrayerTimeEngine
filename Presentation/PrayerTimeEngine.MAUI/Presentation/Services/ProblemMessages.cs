@@ -24,6 +24,15 @@ public static class ProblemMessages
         };
     }
 
+    /// <summary>
+    /// The location data is still being looked up for the first time: nothing went wrong (yet), the
+    /// times just are not there yet. Shown as loading, not as a problem.
+    /// </summary>
+    public static bool IsStillLoading(Exception exception)
+    {
+        return exception is LocationDataMissingException { IsPlaceUnknown: false, LastError: null };
+    }
+
     /// <summary>A short reason for a failed location look up, e.g. for a toast right after selecting a place.</summary>
     public static string DescribeLookupFailureShort(Exception? error)
     {

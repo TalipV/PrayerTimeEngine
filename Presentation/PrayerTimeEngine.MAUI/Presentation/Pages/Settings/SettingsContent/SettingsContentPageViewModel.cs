@@ -3,6 +3,7 @@ using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent.Custom;
@@ -12,6 +13,7 @@ namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 public class SettingsContentPageViewModel(
         IProfileService profileService,
         TimeTypeAttributeService timeTypeAttributeService,
+        IAcarogluAccessService acarogluAccessService,
         IBrowser browser
     ) : ObservableObject
 {
@@ -46,6 +48,7 @@ public class SettingsContentPageViewModel(
     #region fields
 
     private bool _isInitialized = false;
+    private bool _hasHiddenConfiguration;
 
     #endregion fields
 
@@ -55,6 +58,9 @@ public class SettingsContentPageViewModel(
     public ETimeType TimeType { get; set => SetProperty(ref field, value); }
 
     public List<CalculationSourceOption> CalculationSourceOptions { get; set => SetProperty(ref field, value); } = [];
+
+    /// <summary>The option of the chosen calculation source; null when the chosen source is not offered.</summary>
+    public CalculationSourceOption? SelectedCalculationSourceOption { get; private set => SetProperty(ref field, value); }
     public EDynamicPrayerTimeProviderType SelectedDynamicPrayerTimeProvider
     {
         get;
@@ -93,6 +99,14 @@ public class SettingsContentPageViewModel(
             profileService.GetTimeConfig(Profile, TimeType)
             ?? new GenericSettingConfiguration { TimeType = TimeType };
 
+        // A time that is configured with a provider which is not offered on this device is shown as
+        // not configured. Its stored configuration is kept unless the user chooses something else.
+        _hasHiddenConfiguration = !acarogluAccessService.IsAvailable(calculationConfiguration.Source);
+        if (_hasHiddenConfiguration)
+        {
+            calculationConfiguration = new GenericSettingConfiguration { TimeType = TimeType, IsTimeShown = calculationConfiguration.IsTimeShown };
+        }
+
         IsTimeShown = !IsTimeShownCheckBoxVisible || calculationConfiguration.IsTimeShown;
         SelectedDynamicPrayerTimeProvider = calculationConfiguration.Source;
         SelectedMinuteAdjustment = calculationConfiguration.MinuteAdjustment;
@@ -110,6 +124,8 @@ public class SettingsContentPageViewModel(
             option.IsSelected = option.Source == SelectedDynamicPrayerTimeProvider;
         }
 
+        SelectedCalculationSourceOption = CalculationSourceOptions.FirstOrDefault(x => x.IsSelected);
+
         if (!_isInitialized)
         {
             return;
@@ -124,6 +140,10 @@ public class SettingsContentPageViewModel(
         {
             CustomSettingConfigurationViewModel = new WaqtiMethodSettingConfigurationViewModel(TimeType);
         }
+        else if (SelectedDynamicPrayerTimeProvider == EDynamicPrayerTimeProviderType.Acaroglu)
+        {
+            CustomSettingConfigurationViewModel = new AcarogluSettingConfigurationViewModel(TimeType);
+        }
         else
         {
             CustomSettingConfigurationViewModel = null;
@@ -134,6 +154,11 @@ public class SettingsContentPageViewModel(
 
     public Task OnDisappearing()
     {
+        if (_hasHiddenConfiguration && SelectedDynamicPrayerTimeProvider == EDynamicPrayerTimeProviderType.None)
+        {
+            return Task.CompletedTask;
+        }
+
         GenericSettingConfiguration settings = GetCurrentCalculationConfiguration();
         return profileService.UpdateTimeConfig(Profile, TimeType, settings, default);
     }
@@ -171,7 +196,8 @@ public class SettingsContentPageViewModel(
             return [];
         }
 
-        return [.. dynamicPrayerTimeProviders.Select(CreateCalculationSourceOption)];
+        // a provider that is locked on this device is not offered
+        return [.. dynamicPrayerTimeProviders.Where(acarogluAccessService.IsAvailable).Select(CreateCalculationSourceOption)];
     }
 
     private CalculationSourceOption CreateCalculationSourceOption(EDynamicPrayerTimeProviderType source)

@@ -253,6 +253,23 @@
             "TimezoneName": "Europe/Vienna",
             "Source": 25
           }
+        },
+        {
+          "ProviderType": 30,
+          "LocationData": {
+            "$type": "AcarogluLocationData",
+            "SouthernmostLatitude": 47.2692124,
+            "NorthernmostLatitude": 47.2692124,
+            "WesternmostLongitude": 11.4041024,
+            "EasternmostLongitude": 11.4041024,
+            "HighestElevation": 0,
+            "HorizonElevation": 0,
+            "TimezoneName": "Europe/Vienna",
+            "HasOutline": false,
+            "HasElevations": false,
+            "HasListedElevations": false,
+            "Source": 30
+          }
         }
       ],
       "Name": "Profil One",
@@ -510,6 +527,23 @@
             "Latitude": 47.2692124,
             "TimezoneName": "Europe/Vienna",
             "Source": 25
+          }
+        },
+        {
+          "ProviderType": 30,
+          "LocationData": {
+            "$type": "AcarogluLocationData",
+            "SouthernmostLatitude": 47.2692124,
+            "NorthernmostLatitude": 47.2692124,
+            "WesternmostLongitude": 11.4041024,
+            "EasternmostLongitude": 11.4041024,
+            "HighestElevation": 0,
+            "HorizonElevation": 0,
+            "TimezoneName": "Europe/Vienna",
+            "HasOutline": false,
+            "HasElevations": false,
+            "HasListedElevations": false,
+            "Source": 30
           }
         }
       ],

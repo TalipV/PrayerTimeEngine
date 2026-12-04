@@ -7,6 +7,8 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Models;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes;
@@ -24,6 +26,7 @@ public class ProfileService(
         IProfileVersionStore profileVersionStore,
         ILocationLookupStatusStore locationLookupStatusStore,
         ISystemInfoService systemInfoService,
+        IAcarogluAccessService acarogluAccessService,
         ILogger<ProfileService> logger
     ) : IProfileService
 {
@@ -130,6 +133,24 @@ public class ProfileService(
                         {
                             Latitude = 47.2692124M,
                             Longitude = 11.4041024M,
+                            TimezoneName = "Europe/Vienna"
+                        }
+                },
+                new()
+                {
+                    DynamicPrayerTimeProvider = EDynamicPrayerTimeProviderType.Acaroglu,
+                    ProfileID = profile.ID,
+                    Profile = profile,
+                    // a single point without heights until the outline of the city is looked up
+                    LocationData =
+                        new AcarogluLocationData
+                        {
+                            SouthernmostLatitude = 47.2692124,
+                            NorthernmostLatitude = 47.2692124,
+                            WesternmostLongitude = 11.4041024,
+                            EasternmostLongitude = 11.4041024,
+                            HighestElevation = 0,
+                            HorizonElevation = 0,
                             TimezoneName = "Europe/Vienna"
                         }
                 },
@@ -394,9 +415,14 @@ public class ProfileService(
         return results;
     }
 
-    private static IEnumerable<EDynamicPrayerTimeProviderType> GetDynamicPrayerTimeProviders()
+    /// <summary>
+    /// The providers whose location data is looked up. A provider that is not offered on this device
+    /// is left out, so that its services are not asked for nothing.
+    /// </summary>
+    private IEnumerable<EDynamicPrayerTimeProviderType> GetDynamicPrayerTimeProviders()
     {
-        return Enum.GetValues<EDynamicPrayerTimeProviderType>().Where(x => x != EDynamicPrayerTimeProviderType.None);
+        return Enum.GetValues<EDynamicPrayerTimeProviderType>()
+            .Where(x => x != EDynamicPrayerTimeProviderType.None && acarogluAccessService.IsAvailable(x));
     }
 
     /// <summary>
@@ -457,6 +483,7 @@ public class ProfileService(
         var faziletLocationData = GetLocationConfig(profile, EDynamicPrayerTimeProviderType.Fazilet) as FaziletLocationData;
         var semerkandLocationData = GetLocationConfig(profile, EDynamicPrayerTimeProviderType.Semerkand) as SemerkandLocationData;
         var waqtiLocationData = GetLocationConfig(profile, EDynamicPrayerTimeProviderType.Waqti) as WaqtiLocationData;
+        var acarogluLocationData = GetLocationConfig(profile, EDynamicPrayerTimeProviderType.Acaroglu) as AcarogluLocationData;
 
         return $"""
                 Muwaqqit:
@@ -482,6 +509,16 @@ public class ProfileService(
                     ({waqtiLocationData?.Latitude} / {waqtiLocationData?.Longitude})
                     - Timezone:     
                     '{waqtiLocationData?.TimezoneName}'
+                
+                Acaroglu:
+                    - Latitudes:  
+                    ({acarogluLocationData?.SouthernmostLatitude} to {acarogluLocationData?.NorthernmostLatitude})
+                    - Longitudes:  
+                    ({acarogluLocationData?.WesternmostLongitude} to {acarogluLocationData?.EasternmostLongitude})
+                    - Elevations:  
+                    ({acarogluLocationData?.HighestElevation} m over {acarogluLocationData?.HorizonElevation} m)
+                    - Timezone:     
+                    '{acarogluLocationData?.TimezoneName}'
                 """;
     }
 
@@ -520,6 +557,22 @@ public class ProfileService(
                     outputText.Append(waqtiConfig.Degree is double waqtiDegree
                         ? $" ({waqtiConfig.Method}, {waqtiDegree}°)"
                         : $" ({waqtiConfig.Method})");
+                }
+                else if (config is AcarogluCalculationConfiguration acarogluConfig)
+                {
+                    // an overview: only what decides the time itself, not every setting
+                    if (timeType is ETimeType.MaghribEnd or ETimeType.IshaStart)
+                    {
+                        outputText.Append($" ({acarogluConfig.Twilight}, {acarogluConfig.ExtremeTime})");
+                    }
+                    else if (timeType == ETimeType.FajrKaraha)
+                    {
+                        outputText.Append($" ({acarogluConfig.Degree}°, {acarogluConfig.ExtremeTime})");
+                    }
+                    else if (timeType != ETimeType.QiblaTime)
+                    {
+                        outputText.Append($" ({acarogluConfig.ExtremeTime})");
+                    }
                 }
 
                 if (config.MinuteAdjustment != 0)

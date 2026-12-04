@@ -556,6 +556,7 @@ public partial class MainPage : ContentPage
                 GridLength.Auto,
                 GridLength.Auto,
                 GridLength.Auto),
+            RowDefinitions = Rows.Define(GridLength.Auto, GridLength.Auto),
             Margin = new Thickness(0, 6, 0, 0),
         };
 
@@ -565,8 +566,45 @@ public partial class MainPage : ContentPage
         dateBar.Add(CreateLoadingProblemsButton(), column: 3, row: 0);
         dateBar.Add(backToTodayButton, column: 4, row: 0);
         dateBar.Add(CreateDateBarArrowButton("›", AppResources.MainPage_Date_NextDay, _viewModel.NextDayCommand), column: 5, row: 0);
+        dateBar.AddWithSpan(CreateLoadingLocationDataHint(), row: 1, column: 0, columnSpan: 6);
 
         return dateBar;
+    }
+
+    /// <summary>
+    /// Line below the date that only shows up while the location data of a source is still being
+    /// looked up for the place (e.g. right after a source was unlocked or chosen for the first time).
+    /// That is not a problem, so it is not shown behind the warning sign; the missing times appear
+    /// by themselves once the data is there.
+    /// </summary>
+    private HorizontalStackLayout CreateLoadingLocationDataHint()
+    {
+        ActivityIndicator spinner = new ActivityIndicator
+        {
+            Color = AppColors.Accent,
+            WidthRequest = 14,
+            HeightRequest = 14,
+            VerticalOptions = LayoutOptions.Center,
+        }
+        .Bind(ActivityIndicator.IsRunningProperty, nameof(MainPageViewModel.IsLoadingLocationData));
+
+        Label label = new Label
+        {
+            FontSize = 12,
+            TextColor = AppColors.Text,
+            VerticalTextAlignment = TextAlignment.Center,
+            LineBreakMode = LineBreakMode.TailTruncation,
+        }
+        .Bind(Label.TextProperty, nameof(MainPageViewModel.LoadingLocationDataText));
+
+        return new HorizontalStackLayout
+        {
+            Spacing = 6,
+            HorizontalOptions = LayoutOptions.Center,
+            Margin = new Thickness(0, 2, 0, 0),
+            Children = { spinner, label },
+        }
+        .Bind(IsVisibleProperty, nameof(MainPageViewModel.IsLoadingLocationData));
     }
 
     /// <summary>

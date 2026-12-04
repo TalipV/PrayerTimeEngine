@@ -8,4 +8,7 @@ public enum EDynamicPrayerTimeProviderType
     Semerkand = 15,
     //AlAdhan = 20,
     Waqti = 25,
+
+    /// <summary>Calculated locally after Harun Acaroğlu's dissertation, without a web service.</summary>
+    Acaroglu = 30,
 }

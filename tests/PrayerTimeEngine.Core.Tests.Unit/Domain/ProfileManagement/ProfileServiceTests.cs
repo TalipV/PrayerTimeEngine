@@ -4,6 +4,7 @@ using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers;
 using PrayerTimeEngine.Core.Domain.Models;
@@ -23,9 +24,13 @@ public class ProfileServiceTests : BaseTest
     private readonly IDynamicPrayerTimeProviderFactory _dynamicPrayerTimeProviderFactory;
     private readonly ProfileService _profileService;
     private readonly LocationLookupStatusStore _locationLookupStatusStore = new();
+    private readonly IAcarogluAccessService _acarogluAccessService = Substitute.For<IAcarogluAccessService>();
 
     public ProfileServiceTests()
     {
+        // the tests cover every provider, so the one that needs unlocking is unlocked
+        _acarogluAccessService.IsUnlocked.Returns(true);
+
         _profileRepositoryMock = Substitute.For<IProfileRepository>();
         _dynamicPrayerTimeProviderFactory = Substitute.For<IDynamicPrayerTimeProviderFactory>();
         _profileService = new ProfileService(
@@ -35,6 +40,7 @@ public class ProfileServiceTests : BaseTest
             new ProfileVersionStore(),
             _locationLookupStatusStore,
             Substitute.For<ISystemInfoService>(),
+            _acarogluAccessService,
             Substitute.For<ILogger<ProfileService>>());
     }
 

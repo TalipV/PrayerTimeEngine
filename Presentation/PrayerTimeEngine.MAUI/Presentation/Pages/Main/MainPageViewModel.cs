@@ -235,6 +235,18 @@ public partial class MainPageViewModel(
 
     public bool HasLoadingProblems => LoadingProblems.Count != 0;
 
+    /// <summary>
+    /// The sources whose location data is still being looked up for the place (e.g. a source that
+    /// was just unlocked or chosen for the first time). Nothing went wrong there, so they are not
+    /// part of <see cref="LoadingProblems"/> but shown as loading; their times appear by themselves.
+    /// </summary>
+    public List<string> SourcesLoadingLocationData { get; private set => SetProperty(ref field, value); } = [];
+
+    public bool IsLoadingLocationData => SourcesLoadingLocationData.Count != 0;
+
+    public string LoadingLocationDataText =>
+        string.Format(CultureInfo.CurrentCulture, AppResources.MainPage_LoadingLocationData, string.Join(", ", SourcesLoadingLocationData));
+
     /// <summary>The problems as text for the popup, grouped by source and message, with the affected days.</summary>
     public string LoadingProblemsText =>
         string.Join(
@@ -259,9 +271,13 @@ public partial class MainPageViewModel(
 
     private void SetLoadingProblems(List<LoadingProblem> loadingProblems)
     {
-        LoadingProblems = loadingProblems;
+        LoadingProblems = [.. loadingProblems.Where(x => !x.IsStillLoading)];
         OnPropertyChanged(nameof(HasLoadingProblems));
         OnPropertyChanged(nameof(LoadingProblemsText));
+
+        SourcesLoadingLocationData = [.. loadingProblems.Where(x => x.IsStillLoading).Select(x => x.Source).Distinct().Order()];
+        OnPropertyChanged(nameof(IsLoadingLocationData));
+        OnPropertyChanged(nameof(LoadingLocationDataText));
     }
 
     private static string GetLoadingProblemMessage(Exception exception) => ProblemMessages.Describe(exception);
@@ -639,6 +655,16 @@ public partial class MainPageViewModel(
         await RefreshData();
     }
 
+    /// <summary>
+    /// After a provider was unlocked on this device: its location data is looked up for the places
+    /// of all profiles right away (in the background), so it is there before a time uses it.
+    /// </summary>
+    public async Task ReloadAfterUnlock()
+    {
+        await dynamicPrayerTimeProviderManager.StartMissingLocationDataLookups(cancellationToken: default);
+        await ReloadAfterConfigurationImport();
+    }
+
     #endregion public methods
 
     #region private methods
@@ -853,7 +879,8 @@ public partial class MainPageViewModel(
                 .Select(x => new LoadingProblem(
                     x.DynamicPrayerTimeProviderType.ToString(),
                     x.Date,
-                    GetLoadingProblemMessage(x.Exception)))];
+                    GetLoadingProblemMessage(x.Exception),
+                    ProblemMessages.IsStillLoading(x.Exception)))];
     }
 
     private bool _isSubscribedToLocationDataCompletion;
@@ -938,6 +965,18 @@ public partial class MainPageViewModel(
         finally
         {
             _suspendOnCurrentProfileWithModelChanged = oldValue;
+        }
+
+        // Every profile gets the location data of every provider, whichever provider its times
+        // use. What is missing (a provider that came with an update) is looked up in the background
+        // at the start, also for the profiles that are not shown.
+        try
+        {
+            await dynamicPrayerTimeProviderManager.StartMissingLocationDataLookups(cancellationToken: default);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Error while starting the lookups of missing location data");
         }
     }
 
@@ -1094,4 +1133,5 @@ public partial class MainPageViewModel(
 }
 
 /// <summary>A problem while loading the shown times: which source, for which day and what went wrong.</summary>
-public record LoadingProblem(string Source, LocalDate? Date, string Message);
+/// <param name="IsStillLoading">Not a problem: the location data of the source is still being looked up.</param>
+public record LoadingProblem(string Source, LocalDate? Date, string Message, bool IsStillLoading = false);

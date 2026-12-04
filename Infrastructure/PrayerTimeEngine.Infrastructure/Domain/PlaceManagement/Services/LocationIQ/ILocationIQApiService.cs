@@ -30,4 +30,14 @@ public interface ILocationIQApiService
         [AliasAs("osm_id")] string osmID,
         [AliasAs("key")] string accessToken,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The city (zoom level 10 of Nominatim) around a point, with its border as GeoJSON.
+    /// </summary>
+    [Get("/reverse?format=json&zoom=10&polygon_geojson=1")]
+    Task<LocationIQOutlineResponseDTO> GetCityOutlineAsync(
+        [AliasAs("lat")] decimal latitude,
+        [AliasAs("lon")] decimal longitude,
+        [AliasAs("key")] string accessToken,
+        CancellationToken cancellationToken);
 }

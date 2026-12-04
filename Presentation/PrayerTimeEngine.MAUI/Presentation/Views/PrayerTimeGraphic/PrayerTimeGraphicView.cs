@@ -21,11 +21,22 @@ public class PrayerTimeGraphicView(
     private const float SUB_TIME_INSET = 2;
     private const float SUB_TIME_CORNER_RADIUS = 3;
 
+    // the margins of the graphic (40 at the left and at the top) plus a little room to draw in
+    private const float MINIMUM_DRAWABLE_SIZE = 60;
+
     public PrayerTimeGraphicTimeVO PrayerTimeGraphicTime { get; set; }
 
     public void Draw(ICanvas canvas, RectF fullRectangle)
     {
         if (PrayerTimeGraphicTime is null)
+        {
+            return;
+        }
+
+        // The view can be asked to draw while it has (almost) no size, e.g. while the page is left or
+        // in a small window. The areas below would get a negative size then, which Windows refuses
+        // with an exception that ends the app.
+        if (fullRectangle.Width <= MINIMUM_DRAWABLE_SIZE || fullRectangle.Height <= MINIMUM_DRAWABLE_SIZE)
         {
             return;
         }

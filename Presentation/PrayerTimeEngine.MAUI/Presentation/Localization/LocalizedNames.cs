@@ -1,4 +1,5 @@
 using PrayerTimeEngine.Core.Common.Enum;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 
 namespace PrayerTimeEngine.Presentation.Localization;
 
@@ -20,6 +21,49 @@ public static class LocalizedNames
             ETimeSection.Isha => AppResources.Prayer_Isha,
             ETimeSection.General => AppResources.Prayer_General,
             _ => section.ToString()
+        };
+    }
+
+    public static string GetTwilightName(EAcarogluTwilight twilight)
+    {
+        return twilight switch
+        {
+            EAcarogluTwilight.Ahmar => AppResources.Twilight_Ahmar,
+            EAcarogluTwilight.Abyad => AppResources.Twilight_Abyad,
+            _ => twilight.ToString(),
+        };
+    }
+
+    public static string GetAlgorithmVersionName(EAcarogluAlgorithmVersion version)
+    {
+        return version switch
+        {
+            EAcarogluAlgorithmVersion.Corrected => AppResources.AlgorithmVersion_Corrected,
+            EAcarogluAlgorithmVersion.Dissertation => AppResources.AlgorithmVersion_Dissertation,
+            _ => version.ToString()
+        };
+    }
+
+    public static string GetHighLatitudeMethodName(EAcarogluHighLatitudeMethod method)
+    {
+        return method switch
+        {
+            EAcarogluHighLatitudeMethod.AqrabAlBiladBiNisba => AppResources.HighLatitude_AqrabAlBiladBiNisba,
+            EAcarogluHighLatitudeMethod.InikasAlFusul => AppResources.HighLatitude_InikasAlFusul,
+            EAcarogluHighLatitudeMethod.AqrabAlBilad => AppResources.HighLatitude_AqrabAlBilad,
+            EAcarogluHighLatitudeMethod.AqrabAlBiladAlways => AppResources.HighLatitude_AqrabAlBiladAlways,
+            _ => method.ToString()
+        };
+    }
+
+    public static string GetExtremeTimeName(EAcarogluExtremeTime extremeTime)
+    {
+        return extremeTime switch
+        {
+            EAcarogluExtremeTime.AsInDissertation => AppResources.ExtremeTime_AsInDissertation,
+            EAcarogluExtremeTime.Earliest => AppResources.ExtremeTime_Earliest,
+            EAcarogluExtremeTime.Latest => AppResources.ExtremeTime_Latest,
+            _ => extremeTime.ToString()
         };
     }
 

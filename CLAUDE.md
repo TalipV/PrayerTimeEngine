@@ -125,6 +125,23 @@ dotnet ef dbcontext optimize \
   --project Infrastructure/PrayerTimeEngine.Infrastructure/PrayerTimeEngine.Infrastructure.csproj
 ```
 
+## Acaroğlu provider: every rule needs its source
+
+The provider `Acaroglu` implements a doctoral thesis (notes in `docs/acaroglu/`). Talip wants to be
+able to ask of any rule, number or choice where it comes from and get an exact answer.
+
+- `docs/acaroglu/provenance.md` is the register: one row per rule with its origin (dissertation
+  with equation **and** PDF page, the author's errata, a finding against the dissertation's own
+  tables, Talip's decision, Claude's decision, an external source). Read it before answering a
+  "where does this come from?" question.
+- Any change to the provider adds or updates its rows in the same change. Reasoning goes to
+  `decisions.md` (D-nnn) or `findings.md` (F-nn); the register points there.
+- Never state from memory what the dissertation says. Look the page up (`docs/acaroglu/sources.md`
+  names the text and the PDF; they are not in this repository) and cite equation and PDF page. If it cannot be checked,
+  write "not verified".
+- Keep the dissertation's content and our own derivations visibly apart, in the notes, in code
+  comments and in answers. A choice without a source is Claude's until Talip confirms it.
+
 ## Versioning
 
 - **`ApplicationDisplayVersion`** in `Presentation/PrayerTimeEngine.MAUI/PrayerTimeEngine.MAUI.csproj`

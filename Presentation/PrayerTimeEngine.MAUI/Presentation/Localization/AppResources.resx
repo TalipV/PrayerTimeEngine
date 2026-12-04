@@ -105,7 +105,7 @@
     <comment>Sub time of Duha: first quarter of the day</comment>
   </data>
   <data name="SubTime_Half" xml:space="preserve">
-    <value>Hälfte*</value>
+    <value>Hälfte</value>
     <comment>Sub time of Duha: half of the day</comment>
   </data>
   <data name="SubTime_Mithlayn" xml:space="preserve">
@@ -637,6 +637,9 @@ Nisab: {4:N2} € ({5:N2} g)</value>
     <value>Diese Quelle kennt den Ort „{0}“ nicht.</value>
     <comment>{0}: place</comment>
   </data>
+  <data name="MainPage_LoadingLocationData" xml:space="preserve">
+    <value>Ortsdaten für {0} werden geladen …</value>
+  </data>
   <data name="MainPage_Problem_LocationLookupPending" xml:space="preserve">
     <value>Die Ortsdaten für „{0}“ werden gerade ermittelt.</value>
     <comment>{0}: place</comment>
@@ -647,5 +650,114 @@ Nisab: {4:N2} € ({5:N2} g)</value>
   </data>
   <data name="MainPage_LocationUnknownShort" xml:space="preserve">
     <value>Ort unbekannt</value>
+  </data>
+  <data name="Settings_Twilight" xml:space="preserve">
+    <value>Dämmerung (Schafaq)</value>
+    <comment>Twilight whose disappearance ends the evening prayer and begins the night prayer</comment>
+  </data>
+  <data name="Twilight_Ahmar" xml:space="preserve">
+    <value>Rot (aḥmar)</value>
+  </data>
+  <data name="Twilight_Abyad" xml:space="preserve">
+    <value>Weiß (abyaḍ)</value>
+  </data>
+  <data name="Settings_AlgorithmVersion" xml:space="preserve">
+    <value>Fassung</value>
+    <comment>Version of the algorithm of the local calculation</comment>
+  </data>
+  <data name="Settings_HighLatitudeMethod" xml:space="preserve">
+    <value>Methode für fehlende Zeiten</value>
+    <comment>Method for artificial times at high latitudes</comment>
+  </data>
+  <data name="AlgorithmVersion_Corrected" xml:space="preserve">
+    <value>Korrigiert (Errata des Autors)</value>
+  </data>
+  <data name="AlgorithmVersion_Dissertation" xml:space="preserve">
+    <value>Wie in der Dissertation</value>
+  </data>
+  <data name="HighLatitude_AqrabAlBiladBiNisba" xml:space="preserve">
+    <value>Aqrab al-bilād bi-n-nisba (immer Verhältnis)</value>
+  </data>
+  <data name="HighLatitude_InikasAlFusul" xml:space="preserve">
+    <value>Inʿikās al-fuṣūl</value>
+  </data>
+  <data name="Overview_Latitudes" xml:space="preserve">
+    <value>Breitengrade</value>
+  </data>
+  <data name="Overview_Longitudes" xml:space="preserve">
+    <value>Längengrade</value>
+  </data>
+  <data name="Overview_Elevations" xml:space="preserve">
+    <value>Höhen</value>
+  </data>
+  <data name="Overview_ElevationsValue" xml:space="preserve">
+    <value>{0:0} m über {1:0} m</value>
+    <comment>{0} = highest elevation of the city, {1} = height of its horizon</comment>
+  </data>
+  <data name="HighLatitude_AqrabAlBilad" xml:space="preserve">
+    <value>Aqrab al-bilād (Zeitspanne; Verhältnis, falls nach Fajr)</value>
+    <comment>Artificial time: the bare time span of the nearest place with regular nights; the ratio (bi-n-nisba) if that would be after the next dawn</comment>
+  </data>
+  <data name="HighLatitude_AqrabAlBiladAlways" xml:space="preserve">
+    <value>Aqrab al-bilād (immer Zeitspanne)</value>
+    <comment>Artificial time: always the bare time span of the nearest place with regular nights, also if that is after the next dawn</comment>
+  </data>
+  <data name="Settings_ReferencePlace" xml:space="preserve">
+    <value>Nächstgelegener Ort</value>
+    <comment>What counts as the nearest place (aqrab al-bilād) for artificial times</comment>
+  </data>
+  <data name="Settings_ReferenceLatitude" xml:space="preserve">
+    <value>Breitengrad des Ortes</value>
+  </data>
+  <data name="ReferencePlace_FirstThirdOfNightAllYear" xml:space="preserve">
+    <value>ʿIshāʾ ganzjährig vor dem ersten Nachtdrittel (Dissertation)</value>
+  </data>
+  <data name="ReferencePlace_TwilightDisappearsAllYear" xml:space="preserve">
+    <value>Dämmerung verschwindet ganzjährig</value>
+  </data>
+  <data name="ReferencePlace_TwilightDisappearsThatNight" xml:space="preserve">
+    <value>Dämmerung verschwindet in dieser Nacht (wörtlich nächster Ort)</value>
+  </data>
+  <data name="ReferencePlace_CustomLatitude" xml:space="preserve">
+    <value>Eigener Breitengrad</value>
+  </data>
+  <data name="Access_More" xml:space="preserve">
+    <value>Mehr…</value>
+    <comment>Button of the device information that leads to the features which need a password</comment>
+  </data>
+  <data name="Access_Title" xml:space="preserve">
+    <value>Zusatzfunktionen</value>
+  </data>
+  <data name="Access_PasswordPrompt" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Access_Unlocked" xml:space="preserve">
+    <value>Freigeschaltet</value>
+  </data>
+  <data name="Access_WrongPassword" xml:space="preserve">
+    <value>Falsches Passwort</value>
+  </data>
+  <data name="Access_LockQuestion" xml:space="preserve">
+    <value>Zusatzfunktionen wieder sperren?</value>
+  </data>
+  <data name="Access_Locked" xml:space="preserve">
+    <value>Gesperrt</value>
+  </data>
+  <data name="Settings_ExtremeTime" xml:space="preserve">
+    <value>Zeitpunkt innerhalb des Ortes</value>
+    <comment>Whether the earliest or the latest time at which a phenomenon occurs within the city is taken</comment>
+  </data>
+  <data name="ExtremeTime_AsInDissertation" xml:space="preserve">
+    <value>Wie in der Dissertation</value>
+  </data>
+  <data name="ExtremeTime_DefaultMark" xml:space="preserve">
+    <value>{0} (Standard)</value>
+    <comment>{0} = ExtremeTime_Earliest or ExtremeTime_Latest; marks the one the dissertation chooses for the time, e.g. 'Späteste (Standard)'</comment>
+  </data>
+  <data name="ExtremeTime_Earliest" xml:space="preserve">
+    <value>Früheste</value>
+  </data>
+  <data name="ExtremeTime_Latest" xml:space="preserve">
+    <value>Späteste</value>
   </data>
 </root>

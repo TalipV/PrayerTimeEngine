@@ -88,7 +88,7 @@
     <value>Quarter</value>
   </data>
   <data name="SubTime_Half" xml:space="preserve">
-    <value>Half*</value>
+    <value>Half</value>
   </data>
   <data name="SubTime_Mithlayn" xml:space="preserve">
     <value>Mithlayn</value>
@@ -564,6 +564,9 @@ Nisab: €{4:N2} ({5:N2} g)</value>
   <data name="MainPage_Problem_LocationUnknown" xml:space="preserve">
     <value>This source does not know the place “{0}”.</value>
   </data>
+  <data name="MainPage_LoadingLocationData" xml:space="preserve">
+    <value>Loading location data for {0} …</value>
+  </data>
   <data name="MainPage_Problem_LocationLookupPending" xml:space="preserve">
     <value>The location data for “{0}” is being determined.</value>
   </data>
@@ -572,5 +575,104 @@ Nisab: €{4:N2} ({5:N2} g)</value>
   </data>
   <data name="MainPage_LocationUnknownShort" xml:space="preserve">
     <value>place unknown</value>
+  </data>
+  <data name="Settings_Twilight" xml:space="preserve">
+    <value>Twilight (shafaq)</value>
+  </data>
+  <data name="Twilight_Ahmar" xml:space="preserve">
+    <value>Red (aḥmar)</value>
+  </data>
+  <data name="Twilight_Abyad" xml:space="preserve">
+    <value>White (abyaḍ)</value>
+  </data>
+  <data name="Settings_AlgorithmVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Settings_HighLatitudeMethod" xml:space="preserve">
+    <value>Method for absent times</value>
+  </data>
+  <data name="AlgorithmVersion_Corrected" xml:space="preserve">
+    <value>Corrected (errata of the author)</value>
+  </data>
+  <data name="AlgorithmVersion_Dissertation" xml:space="preserve">
+    <value>As in the dissertation</value>
+  </data>
+  <data name="HighLatitude_AqrabAlBiladBiNisba" xml:space="preserve">
+    <value>Aqrab al-bilād bi-n-nisba (always ratio)</value>
+  </data>
+  <data name="HighLatitude_InikasAlFusul" xml:space="preserve">
+    <value>Inʿikās al-fuṣūl</value>
+  </data>
+  <data name="Overview_Latitudes" xml:space="preserve">
+    <value>Latitudes</value>
+  </data>
+  <data name="Overview_Longitudes" xml:space="preserve">
+    <value>Longitudes</value>
+  </data>
+  <data name="Overview_Elevations" xml:space="preserve">
+    <value>Elevations</value>
+  </data>
+  <data name="Overview_ElevationsValue" xml:space="preserve">
+    <value>{0:0} m above {1:0} m</value>
+  </data>
+  <data name="HighLatitude_AqrabAlBilad" xml:space="preserve">
+    <value>Aqrab al-bilād (time span; ratio if after fajr)</value>
+  </data>
+  <data name="HighLatitude_AqrabAlBiladAlways" xml:space="preserve">
+    <value>Aqrab al-bilād (always time span)</value>
+  </data>
+  <data name="Settings_ReferencePlace" xml:space="preserve">
+    <value>Nearest place</value>
+  </data>
+  <data name="Settings_ReferenceLatitude" xml:space="preserve">
+    <value>Latitude of the place</value>
+  </data>
+  <data name="ReferencePlace_FirstThirdOfNightAllYear" xml:space="preserve">
+    <value>ʿIshāʾ before the first third of the night all year (dissertation)</value>
+  </data>
+  <data name="ReferencePlace_TwilightDisappearsAllYear" xml:space="preserve">
+    <value>Twilight disappears all year</value>
+  </data>
+  <data name="ReferencePlace_TwilightDisappearsThatNight" xml:space="preserve">
+    <value>Twilight disappears that night (literally nearest place)</value>
+  </data>
+  <data name="ReferencePlace_CustomLatitude" xml:space="preserve">
+    <value>Custom latitude</value>
+  </data>
+  <data name="Access_More" xml:space="preserve">
+    <value>More…</value>
+  </data>
+  <data name="Access_Title" xml:space="preserve">
+    <value>Additional features</value>
+  </data>
+  <data name="Access_PasswordPrompt" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Access_Unlocked" xml:space="preserve">
+    <value>Unlocked</value>
+  </data>
+  <data name="Access_WrongPassword" xml:space="preserve">
+    <value>Wrong password</value>
+  </data>
+  <data name="Access_LockQuestion" xml:space="preserve">
+    <value>Lock the additional features again?</value>
+  </data>
+  <data name="Access_Locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Settings_ExtremeTime" xml:space="preserve">
+    <value>Time within the place</value>
+  </data>
+  <data name="ExtremeTime_AsInDissertation" xml:space="preserve">
+    <value>As in the dissertation</value>
+  </data>
+  <data name="ExtremeTime_DefaultMark" xml:space="preserve">
+    <value>{0} (default)</value>
+  </data>
+  <data name="ExtremeTime_Earliest" xml:space="preserve">
+    <value>Earliest</value>
+  </data>
+  <data name="ExtremeTime_Latest" xml:space="preserve">
+    <value>Latest</value>
   </data>
 </root>

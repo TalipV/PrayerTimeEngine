@@ -5,6 +5,8 @@ using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Management;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers;
@@ -24,12 +26,14 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
     private readonly IDynamicPrayerTimeProviderFactory _prayerTimeServiceFactoryMock;
     private readonly IProfileService _profileServiceMock;
     private readonly ILogger<DynamicPrayerTimeProviderManager> _loggerMock;
+    private readonly IAcarogluAccessService _acarogluAccessServiceMock = Substitute.For<IAcarogluAccessService>();
     private readonly LocationLookupStatusStore _locationLookupStatusStore = new();
     private readonly DynamicPrayerTimeProviderManager _dynamicPrayerTimeProviderManager;
     private Instant _currentInstant = Instant.FromUtc(2024, 1, 1, 12, 0);
 
     public DynamicPrayerTimeProviderManagerTests()
     {
+        _acarogluAccessServiceMock.IsUnlocked.Returns(true);
         _prayerTimeServiceFactoryMock = Substitute.For<IDynamicPrayerTimeProviderFactory>();
         _profileServiceMock = Substitute.For<IProfileService>();
         _loggerMock = Substitute.For<ILogger<DynamicPrayerTimeProviderManager>>();
@@ -42,6 +46,7 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
             _profileServiceMock,
             _locationLookupStatusStore,
             systemInfoServiceMock,
+            _acarogluAccessServiceMock,
             _loggerMock,
             [Substitute.For<IPrayerTimeCacheCleaner>()]);
     }
@@ -337,6 +342,44 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
 
         // the failed look up is not repeated right away
         await _profileServiceMock.DidNotReceiveWithAnyArgs().CompleteMissingLocationData(default, default, default);
+    }
+
+    [Fact]
+    public async Task StartMissingLocationDataLookups_ProfileWithoutLocationDataOfAProvider_LooksItUpWithoutACalculation()
+    {
+        // ARRANGE
+        // e.g. right after a provider was unlocked: no time uses it yet and nobody asks for the times
+        DynamicProfile profile = TestDataHelper.CreateCompleteTestDynamicProfile();
+        bool isSemerkandLocationDataFound = false;
+
+        _profileServiceMock.GetProfiles(Arg.Any<CancellationToken>()).Returns([profile]);
+        _profileServiceMock.GetUntrackedReferenceOfProfile(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(profile);
+        _profileServiceMock.GetLocationConfig(Arg.Any<DynamicProfile>(), Arg.Any<EDynamicPrayerTimeProviderType>())
+            .Returns(callInfo => callInfo.Arg<EDynamicPrayerTimeProviderType>() == EDynamicPrayerTimeProviderType.Semerkand && !isSemerkandLocationDataFound
+                ? null
+                : Substitute.ForPartsOf<BaseLocationData>());
+
+        _profileServiceMock.CompleteMissingLocationData(Arg.Any<DynamicProfile>(), Arg.Any<IReadOnlyCollection<EDynamicPrayerTimeProviderType>>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                isSemerkandLocationDataFound = true;
+                return Task.FromResult<List<LocationLookupResult>>(
+                    [new LocationLookupResult(EDynamicPrayerTimeProviderType.Semerkand, Substitute.ForPartsOf<BaseLocationData>(), Error: null)]);
+            });
+
+        var completedProfileIDs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dynamicPrayerTimeProviderManager.MissingLocationDataCompleted += profileID => completedProfileIDs.TrySetResult(profileID);
+
+        // ACT
+        await _dynamicPrayerTimeProviderManager.StartMissingLocationDataLookups(default);
+        int completedProfileID = await completedProfileIDs.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // ASSERT
+        completedProfileID.Should().Be(profile.ID);
+        await _profileServiceMock.Received(1).CompleteMissingLocationData(
+            Arg.Is(profile),
+            Arg.Is<IReadOnlyCollection<EDynamicPrayerTimeProviderType>>(x => x.Single() == EDynamicPrayerTimeProviderType.Semerkand),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -727,6 +770,86 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
         result.DynamicPrayerTimesDaySet.CurrentDay.Fajr.Start.Should().BeNull();
         result.CalculationErrors.Should().HaveCount(3);
         result.CalculationErrors.Should().OnlyContain(x => x.IsDateNotAvailable);
+    }
+
+    [Fact]
+    public async Task CalculatePrayerTimesAsync_TimeConfiguredWithLockedProvider_IsNotCalculatedUntilUnlocked()
+    {
+        // ARRANGE
+        // a time can get the locked provider without the settings page, e.g. by an imported configuration
+        (DynamicProfile profile, IDynamicPrayerTimeProvider muwaqqitProviderMock) = ArrangeSimpleMuwaqqitProfile();
+        ZonedDateTime zonedDate = new LocalDate(2024, 1, 1).AtStartOfDayInZone(DateTimeZone.Utc);
+
+        BaseLocationData acarogluLocationData = Substitute.ForPartsOf<BaseLocationData>();
+        _profileServiceMock.GetLocationConfig(Arg.Is(profile), Arg.Is(EDynamicPrayerTimeProviderType.Acaroglu)).Returns(acarogluLocationData);
+
+        IDynamicPrayerTimeProvider acarogluProviderMock = Substitute.For<IDynamicPrayerTimeProvider>();
+        acarogluProviderMock.GetUnsupportedTimeTypes().Returns([]);
+        acarogluProviderMock.GetPrayerTimesAsync(default, default!, default!, default)
+            .ReturnsForAnyArgs(callInfo => Task.FromResult<List<(ETimeType, ZonedDateTime)>>([(ETimeType.AsrStart, callInfo.Arg<ZonedDateTime>().PlusHours(15))]));
+        _prayerTimeServiceFactoryMock.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(Arg.Is(EDynamicPrayerTimeProviderType.Acaroglu)).Returns(acarogluProviderMock);
+
+        _profileServiceMock.GetActiveComplexTimeConfigs(Arg.Is(profile)).Returns(
+        [
+            new MuwaqqitDegreeCalculationConfiguration { Degree = 14, TimeType = ETimeType.FajrStart },
+            new AcarogluCalculationConfiguration { TimeType = ETimeType.AsrStart },
+        ]);
+
+        _acarogluAccessServiceMock.IsUnlocked.Returns(false);
+
+        // ACT
+        CalculatePrayerTimesResultVO lockedResult = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+
+        _acarogluAccessServiceMock.IsUnlocked.Returns(true);
+        CalculatePrayerTimesResultVO unlockedResult = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+
+        // ASSERT
+        // locked: the other provider works, the locked one is neither asked nor reported as a problem
+        lockedResult.CalculationErrors.Should().BeEmpty();
+        lockedResult.DynamicPrayerTimesDaySet.CurrentDay.Fajr.Start.Should().NotBeNull();
+        lockedResult.DynamicPrayerTimesDaySet.CurrentDay.Asr.Start.Should().BeNull();
+
+        // unlocked: calculated anew instead of served from the cache of the locked state
+        unlockedResult.DynamicPrayerTimesDaySet.CurrentDay.Asr.Start.Should().NotBeNull();
+        await acarogluProviderMock.ReceivedWithAnyArgs(3).GetPrayerTimesAsync(default, default!, default!, default);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CalculatePrayerTimesAsync_LocationDataMissingForProviderNoTimeUses_IsLookedUpSilently(bool isAcarogluUnlocked)
+    {
+        // ARRANGE
+        // only Muwaqqit is used and has location data; the other providers have none, like a
+        // provider that came with an update of the app or that was just unlocked
+        (DynamicProfile profile, _) = ArrangeSimpleMuwaqqitProfile();
+        ZonedDateTime zonedDate = new LocalDate(2024, 1, 1).AtStartOfDayInZone(DateTimeZone.Utc);
+        _acarogluAccessServiceMock.IsUnlocked.Returns(isAcarogluUnlocked);
+        _profileServiceMock
+            .GetLocationConfig(Arg.Is(profile), Arg.Is<EDynamicPrayerTimeProviderType>(x => x != EDynamicPrayerTimeProviderType.Muwaqqit))
+            .Returns((BaseLocationData)null);
+
+        var lookedUpProviders = new TaskCompletionSource<IReadOnlyCollection<EDynamicPrayerTimeProviderType>>();
+        _profileServiceMock
+            .CompleteMissingLocationData(Arg.Is(profile), Arg.Any<IReadOnlyCollection<EDynamicPrayerTimeProviderType>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                lookedUpProviders.TrySetResult(callInfo.Arg<IReadOnlyCollection<EDynamicPrayerTimeProviderType>>());
+                return Task.FromResult<List<LocationLookupResult>>([]);
+            });
+
+        // ACT
+        CalculatePrayerTimesResultVO result = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+        IReadOnlyCollection<EDynamicPrayerTimeProviderType> providers = await lookedUpProviders.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // ASSERT
+        // silently: nothing of it is reported to the user
+        result.CalculationErrors.Should().BeEmpty();
+        providers.Should().Contain([EDynamicPrayerTimeProviderType.Fazilet, EDynamicPrayerTimeProviderType.Semerkand, EDynamicPrayerTimeProviderType.Waqti]);
+        providers.Should().NotContain(EDynamicPrayerTimeProviderType.Muwaqqit);
+
+        // a provider that is locked on this device is not looked up
+        providers.Contains(EDynamicPrayerTimeProviderType.Acaroglu).Should().Be(isAcarogluUnlocked);
     }
 
     private (DynamicProfile Profile, IDynamicPrayerTimeProvider MuwaqqitPrayerTimeServiceMock) ArrangeSimpleMuwaqqitProfile()

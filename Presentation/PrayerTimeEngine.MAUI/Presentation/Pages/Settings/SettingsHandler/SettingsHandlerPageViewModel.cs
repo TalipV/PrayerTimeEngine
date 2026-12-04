@@ -1,4 +1,5 @@
 using MvvmHelpers;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
@@ -18,7 +19,8 @@ public abstract class CustomBaseViewModel : BaseViewModel
 
 public partial class SettingsHandlerPageViewModel(
         SettingsContentPageFactory settingsContentPageFactory,
-        TimeTypeAttributeService timeTypeAttributeService
+        TimeTypeAttributeService timeTypeAttributeService,
+        IAcarogluAccessService acarogluAccessService
     ) : CustomBaseViewModel
 {
     public event Action Initialized = delegate { };
@@ -60,7 +62,10 @@ public partial class SettingsHandlerPageViewModel(
         Section = section;
         ProfileName = profile.Name;
 
-        foreach (ETimeType timeType in timeTypeAttributeService.SectionToTimeTypes[section].Intersect(timeTypeAttributeService.ConfigurableTypes))
+        // times that only a locked provider knows get no tab
+        foreach (ETimeType timeType in timeTypeAttributeService.SectionToTimeTypes[section]
+            .Intersect(timeTypeAttributeService.ConfigurableTypes)
+            .Where(x => acarogluAccessService.IsAvailable(x, timeTypeAttributeService)))
         {
             SettingsContentPage settingsContentPage = settingsContentPageFactory.Create();
             var tabViewModel = settingsContentPage.BindingContext as SettingsContentPageViewModel;

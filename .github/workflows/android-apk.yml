@@ -157,12 +157,17 @@ jobs:
       # The rolling "latest" release is recreated on every build: action-gh-release only
       # appends assets to an existing release and never moves an existing tag, so without
       # this the asset list keeps growing and the tag stays on an old commit.
+      # Only builds of main become the rolling release. A manual run for another branch
+      # (workflow_dispatch) stops after the artifact above, so a feature branch can be
+      # tried on a device without replacing the release.
       - name: Remove previous rolling release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
 
       - name: Publish rolling release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest

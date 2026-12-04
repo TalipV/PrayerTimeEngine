@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Models.DTOs;
@@ -35,4 +36,7 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 [JsonSerializable(typeof(LocationIQTimezoneResponseDTO))]
 [JsonSerializable(typeof(List<LocationIQPlace>))]
 [JsonSerializable(typeof(LocationIQPlace))]
+[JsonSerializable(typeof(LocationIQOutlineResponseDTO))]
+// Open-Meteo
+[JsonSerializable(typeof(OpenMeteoElevationResponseDTO))]
 internal sealed partial class RefitJsonContext : JsonSerializerContext;

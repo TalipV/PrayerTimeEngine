@@ -1,7 +1,9 @@
+using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Markup;
 using Microsoft.Maui.Controls.Shapes;
 using static CommunityToolkit.Maui.Markup.GridRowsColumns;
 using PrayerTimeEngine.Presentation.Localization;
+using PrayerTimeEngine.Presentation.Popups;
 
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 
@@ -12,7 +14,7 @@ public partial class SettingsContentPage : ContentPage
     private StackLayout _configurableUIContainer;
 
     private VerticalStackLayout _calculationSourceSection;
-    private VerticalStackLayout _calculationSourceList;
+    private bool _isCalculationSourcePopupOpen;
     private Picker _minuteAdjustmentPicker;
 
     private Label _dynamicPrayerTimeProviderPickerLabel;
@@ -37,8 +39,6 @@ public partial class SettingsContentPage : ContentPage
     private VerticalStackLayout CreateUI()
     {
         _dynamicPrayerTimeProviderPickerLabel = CreateFieldLabel(AppResources.Settings_CalculationSource);
-        _calculationSourceList = new VerticalStackLayout { Spacing = 6 };
-        BindableLayout.SetItemTemplate(_calculationSourceList, new DataTemplate(CreateCalculationSourceRow));
 
         var minuteAdjustmentLabel = new Label
         {
@@ -68,7 +68,7 @@ public partial class SettingsContentPage : ContentPage
         _calculationSourceSection = new VerticalStackLayout
         {
             Spacing = 6,
-            Children = { _dynamicPrayerTimeProviderPickerLabel, _calculationSourceList }
+            Children = { _dynamicPrayerTimeProviderPickerLabel, CreateCalculationSourceField() }
         };
 
         var minuteAdjustmentRow = new Grid
@@ -134,96 +134,75 @@ public partial class SettingsContentPage : ContentPage
     }
 
     /// <summary>
-    /// One calculation source: a selectable field with a radio mark and the name, and to its right
-    /// a short link to the provider's website, so the user sees who is behind the source. The link
-    /// sits outside the selectable field, so tapping it does not also select the source.
+    /// The calculation source as one field that shows the chosen source and opens the list of all
+    /// sources as a popup, like a picker. The links to the websites of the sources are only in
+    /// that popup.
     /// </summary>
-    private static View CreateCalculationSourceRow()
+    private Border CreateCalculationSourceField()
     {
-        Ellipse radioDot = new Ellipse
-        {
-            WidthRequest = 8,
-            HeightRequest = 8,
-            Fill = AppColors.Accent,
-            HorizontalOptions = LayoutOptions.Center,
-            VerticalOptions = LayoutOptions.Center
-        }
-        .Bind(IsVisibleProperty, nameof(CalculationSourceOption.IsSelected));
-
-        var radioMark = new Grid
-        {
-            WidthRequest = 18,
-            HeightRequest = 18,
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new Ellipse
-                {
-                    StrokeThickness = 2,
-                    WidthRequest = 18,
-                    HeightRequest = 18
-                }
-                .Bind(Shape.StrokeProperty, nameof(CalculationSourceOption.IsSelected),
-                    convert: (bool isSelected) => (Brush)(isSelected ? AppColors.Accent : AppColors.TextMuted)),
-                radioDot
-            }
-        };
-
         Label nameLabel = new Label
         {
             TextColor = AppColors.Text,
             FontSize = 15,
             VerticalOptions = LayoutOptions.Center
         }
-        .Bind(Label.TextProperty, nameof(CalculationSourceOption.Name));
+        .Bind(Label.TextProperty, $"{nameof(SettingsContentPageViewModel.SelectedCalculationSourceOption)}.{nameof(CalculationSourceOption.Name)}");
 
-        var selectableContent = new Grid
+        var openMark = new Label
         {
-            ColumnSpacing = 10,
-            ColumnDefinitions = Columns.Define(GridLength.Auto, GridLength.Star)
+            Text = "▾",
+            TextColor = AppColors.TextMuted,
+            FontSize = 15,
+            VerticalOptions = LayoutOptions.Center
         };
-        selectableContent.Add(radioMark, column: 0);
-        selectableContent.Add(nameLabel, column: 1);
 
-        Border selectableField = new Border
-        {
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Padding = new Thickness(12, 10),
-            Content = selectableContent
-        }
-        .Bind(Border.BackgroundColorProperty, nameof(CalculationSourceOption.IsSelected),
-            convert: (bool isSelected) => isSelected ? AppColors.Surface : AppColors.Card)
-        .Bind(Border.StrokeProperty, nameof(CalculationSourceOption.IsSelected),
-            convert: (bool isSelected) => (Brush)(isSelected ? AppColors.Accent : AppColors.Border));
-        selectableField.GestureRecognizers.Add(
-            new TapGestureRecognizer()
-            .Bind(TapGestureRecognizer.CommandProperty, nameof(CalculationSourceOption.SelectCommand)));
-
-        Label websiteLink = new Label
-        {
-            TextColor = AppColors.Accent,
-            FontSize = 13,
-            TextDecorations = TextDecorations.Underline,
-            VerticalOptions = LayoutOptions.Center,
-            // a larger touch target than the small text alone
-            Padding = new Thickness(4, 10)
-        }
-        .Bind(Label.TextProperty, nameof(CalculationSourceOption.WebsiteText))
-        .Bind(IsVisibleProperty, nameof(CalculationSourceOption.HasWebsite));
-        websiteLink.GestureRecognizers.Add(
-            new TapGestureRecognizer()
-            .Bind(TapGestureRecognizer.CommandProperty, nameof(CalculationSourceOption.OpenWebsiteCommand)));
-
-        var row = new Grid
+        var fieldContent = new Grid
         {
             ColumnSpacing = 10,
             ColumnDefinitions = Columns.Define(GridLength.Star, GridLength.Auto)
         };
-        row.Add(selectableField, column: 0);
-        row.Add(websiteLink, column: 1);
+        fieldContent.Add(nameLabel, column: 0);
+        fieldContent.Add(openMark, column: 1);
 
-        return row;
+        var field = new Border
+        {
+            BackgroundColor = AppColors.Surface,
+            Stroke = AppColors.Border,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(12, 10),
+            Content = fieldContent
+        };
+        field.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await ShowCalculationSourcePopup()) });
+
+        return field;
+    }
+
+    private async Task ShowCalculationSourcePopup()
+    {
+        // The content of this page is shown inside the settings page (SettingsHandlerPage), not by
+        // this page itself, so the popup has to be opened on the page that is displayed.
+        Page? displayedPage = null;
+        for (Element? element = _calculationSourceSection; element is not null && displayedPage is null; element = element.Parent)
+        {
+            displayedPage = element as Page;
+        }
+
+        if (_isCalculationSourcePopupOpen || displayedPage is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _isCalculationSourcePopupOpen = true;
+            var popup = new CalculationSourcePopup(AppResources.Settings_CalculationSource, ViewModel.CalculationSourceOptions);
+            await displayedPage.ShowPopupAsync(popup, CalculationSourcePopup.CreatePopupOptions());
+        }
+        finally
+        {
+            _isCalculationSourcePopupOpen = false;
+        }
     }
 
     private void OnInitializeCustomUI_EventTrigger()
@@ -250,7 +229,6 @@ public partial class SettingsContentPage : ContentPage
 
     public void AddDataBindings()
     {
-        _calculationSourceList.SetBinding(BindableLayout.ItemsSourceProperty, nameof(SettingsContentPageViewModel.CalculationSourceOptions), BindingMode.Default);
         _calculationSourceSection.SetBinding(IsVisibleProperty, nameof(SettingsContentPageViewModel.ShowDynamicPrayerTimeProviderPicker), BindingMode.Default);
 
         _minuteAdjustmentPicker.SetBinding(Picker.ItemsSourceProperty, nameof(SettingsContentPageViewModel.MinuteAdjustments), BindingMode.Default);

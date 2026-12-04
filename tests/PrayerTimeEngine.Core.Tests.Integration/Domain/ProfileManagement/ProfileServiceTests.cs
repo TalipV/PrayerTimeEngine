@@ -10,6 +10,7 @@ using PrayerTimeEngine.Core.Data.EntityFramework;
 using PrayerTimeEngine.Core.Domain;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models;
@@ -38,6 +39,7 @@ public class ProfileServiceTests : BaseTest
                 serviceCollection.AddSingleton<ILocationLookupStatusStore, LocationLookupStatusStore>();
                 serviceCollection.AddSingleton<IDynamicPrayerTimeProviderFactory, DynamicPrayerTimeProviderFactory>();
                 serviceCollection.AddSingleton(Substitute.For<ISystemInfoService>());
+                serviceCollection.AddSingleton(Substitute.For<IAcarogluAccessService>());
                 serviceCollection.AddSingleton(Substitute.For<ILogger<ProfileService>>());
             });
     }

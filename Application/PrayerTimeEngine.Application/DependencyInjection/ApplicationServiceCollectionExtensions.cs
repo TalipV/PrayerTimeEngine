@@ -6,6 +6,8 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Management;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Services;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Services;
 using PrayerTimeEngine.Core.Domain.IslamicCalendar.Interfaces;
 using PrayerTimeEngine.Core.Domain.IslamicCalendar.Services;
@@ -43,6 +45,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<SemerkandDynamicPrayerTimeProvider>();
         services.AddTransient<MuwaqqitDynamicPrayerTimeProvider>();
         services.AddTransient<WaqtiDynamicPrayerTimeProvider>();
+        services.AddTransient<AcarogluDynamicPrayerTimeProvider>();
+        services.AddTransient<IAcarogluAccessService, AcarogluAccessService>();
 
         // mosque prayer times
         services.AddTransient<IMosquePrayerTimeProviderManager, MosquePrayerTimeProviderManager>();

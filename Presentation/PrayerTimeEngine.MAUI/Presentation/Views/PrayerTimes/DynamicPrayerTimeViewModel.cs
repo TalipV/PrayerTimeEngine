@@ -1,6 +1,7 @@
 using NodaTime;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Management;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.Models.PrayerTimes;
@@ -15,6 +16,7 @@ public class DynamicPrayerTimeViewModel(
         IDynamicPrayerTimeProviderManager dynamicPrayerTimeProviderManager,
         IDispatcher dispatcher,
         IProfileService profileService,
+        IAcarogluAccessService acarogluAccessService,
         DynamicProfile profile
     ) : BasePrayerTimeViewModel<DynamicProfile, DynamicPrayerTimesDaySet>(profile)
 {
@@ -62,7 +64,9 @@ public class DynamicPrayerTimeViewModel(
             return false;
         }
 
-        return profileService.GetTimeConfig(ProfileActual, timeData)?.IsTimeShown == true;
+        // a time of a provider that is not offered on this device is not shown either
+        return profileService.GetTimeConfig(ProfileActual, timeData) is { IsTimeShown: true } config
+            && acarogluAccessService.IsAvailable(config.Source);
     }
 
     protected override List<PrayerTimeGraphicSubTimeVO> CreatePrayerTimeGraphicSubTimeVO(GenericPrayerTime prayerTime)

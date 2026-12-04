@@ -5,7 +5,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 namespace PrayerTimeEngine.Presentation.Pages.Settings.SettingsContent;
 
 /// <summary>
-/// One entry of the calculation source list in the settings: the source itself and, next to it,
+/// One entry of the calculation source popup of the settings: the source itself and, next to it,
 /// a short link to the website of whoever provides it.
 /// </summary>
 public sealed class CalculationSourceOption : ObservableObject

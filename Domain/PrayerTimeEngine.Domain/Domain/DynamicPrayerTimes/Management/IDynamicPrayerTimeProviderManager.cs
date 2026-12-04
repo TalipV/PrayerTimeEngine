@@ -24,4 +24,12 @@ public interface IDynamicPrayerTimeProviderManager
     /// calculated before lack the times of those providers, so consumers should reload them.
     /// </summary>
     event Action<int>? MissingLocationDataCompleted;
+
+    /// <summary>
+    /// Starts the look up of the location data that is missing for the places of all profiles, in
+    /// the background and without waiting for it. Meant for the moment a provider becomes available
+    /// (e.g. it was unlocked on this device), so that its location data is there before a time uses
+    /// it. <see cref="MissingLocationDataCompleted"/> reports what was found.
+    /// </summary>
+    Task StartMissingLocationDataLookups(CancellationToken cancellationToken);
 }

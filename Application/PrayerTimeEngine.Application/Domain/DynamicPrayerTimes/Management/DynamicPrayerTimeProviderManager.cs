@@ -7,6 +7,7 @@ using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models;
@@ -19,6 +20,7 @@ public class DynamicPrayerTimeProviderManager(
         IProfileService profileService,
         ILocationLookupStatusStore locationLookupStatusStore,
         ISystemInfoService systemInfoService,
+        IAcarogluAccessService acarogluAccessService,
         ILogger<DynamicPrayerTimeProviderManager> logger,
         IEnumerable<IPrayerTimeCacheCleaner> cacheCleaners
     ) : IDynamicPrayerTimeProviderManager
@@ -52,6 +54,7 @@ public class DynamicPrayerTimeProviderManager(
     private sealed record CachedDaySetEntry(
         ZonedDateTime Date,
         long ProfileVersion,
+        bool IsAcarogluUnlocked,
         DynamicPrayerTimesDaySet DaySet,
         List<DynamicPrayerTimeCalculationErrorVO> CalculationErrors,
         Instant? RecalculateAt);
@@ -91,7 +94,9 @@ public class DynamicPrayerTimeProviderManager(
         return GetCacheFor(date).TryGetValue(profileID, out cacheEntry)
             && cacheEntry.Date == date
             // reusing the cache is only valid as long as the profile configuration stayed the same
-            && cacheEntry.ProfileVersion == profileVersion;
+            && cacheEntry.ProfileVersion == profileVersion
+            // and as long as the same providers are offered on this device
+            && cacheEntry.IsAcarogluUnlocked == acarogluAccessService.IsUnlocked;
     }
 
     private ConcurrentDictionary<int, CachedDaySetEntry> GetCacheFor(ZonedDateTime date)
@@ -166,6 +171,7 @@ public class DynamicPrayerTimeProviderManager(
         GetCacheFor(date)[dynamicProfile.ID] = new CachedDaySetEntry(
             date,
             profileVersion,
+            acarogluAccessService.IsUnlocked,
             prayerTimeEntity,
             calculationErrors,
             RecalculateAt: calculationErrors.Count == 0
@@ -245,10 +251,25 @@ public class DynamicPrayerTimeProviderManager(
         List<Task<ComplexCalculationResult>> calculatorTasks = [];
         List<DynamicPrayerTimeCalculationErrorVO> calculationErrors = [];
 
+        // Location data can be missing for a provider no time uses yet: a provider that came with
+        // an update of the app, or one that was unlocked on this device. It is looked up silently,
+        // so that the provider works as soon as it is chosen.
+        if (dynamicProfile.PlaceInfo != null && GetProvidersWithoutLocationData(dynamicProfile).Count != 0)
+        {
+            TriggerLocationDataRepair(dynamicProfile);
+        }
+
         foreach (IGrouping<EDynamicPrayerTimeProviderType, GenericSettingConfiguration> timeConfigsByCalcSource in profileService.GetActiveComplexTimeConfigs(dynamicProfile).GroupBy(x => x.Source))
         {
             EDynamicPrayerTimeProviderType dynamicPrayerTimeProviderType = timeConfigsByCalcSource.Key;
             List<GenericSettingConfiguration> configs = [.. timeConfigsByCalcSource];
+
+            // A provider that is not offered on this device calculates nothing, however the time
+            // got configured with it (e.g. by an imported configuration).
+            if (!acarogluAccessService.IsAvailable(dynamicPrayerTimeProviderType))
+            {
+                continue;
+            }
 
             BaseLocationData locationData = profileService.GetLocationConfig(dynamicProfile, dynamicPrayerTimeProviderType);
 
@@ -486,6 +507,21 @@ public class DynamicPrayerTimeProviderManager(
 
     public event Action<int>? MissingLocationDataCompleted;
 
+    public async Task StartMissingLocationDataLookups(CancellationToken cancellationToken)
+    {
+        List<Profile> profiles = await profileService.GetProfiles(cancellationToken).ConfigureAwait(false);
+
+        foreach (int profileID in profiles.OfType<DynamicProfile>().Select(x => x.ID))
+        {
+            // an untracked copy, as for a calculation: the look up runs on after this method has returned
+            if (await profileService.GetUntrackedReferenceOfProfile(profileID, cancellationToken).ConfigureAwait(false) is DynamicProfile { PlaceInfo: not null } profile
+                && GetProvidersWithoutLocationData(profile).Count != 0)
+            {
+                TriggerLocationDataRepair(profile);
+            }
+        }
+    }
+
     private LocationDataMissingException CreateLocationDataMissingException(DynamicProfile profile, EDynamicPrayerTimeProviderType provider)
     {
         LocationLookupStatus? status = locationLookupStatusStore.Get(profile.ID, provider);
@@ -553,7 +589,7 @@ public class DynamicPrayerTimeProviderManager(
     {
         return
             [.. Enum.GetValues<EDynamicPrayerTimeProviderType>()
-                .Where(x => x != EDynamicPrayerTimeProviderType.None)
+                .Where(x => x != EDynamicPrayerTimeProviderType.None && acarogluAccessService.IsAvailable(x))
                 .Where(x => profileService.GetLocationConfig(profile, x) == null)];
     }
 

@@ -4,6 +4,7 @@ using CommunityToolkit.Maui.Storage;
 using Microsoft.Extensions.Logging;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Domain.ConfigurationManagement;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
 using PrayerTimeEngine.Presentation.Pages.Main;
 using PrayerTimeEngine.Presentation.Pages.QiblahFinder;
@@ -25,6 +26,7 @@ internal class MainPageOptionsMenuService(
         IPreferenceService preferenceService,
         ISystemInfoService systemInfoService,
         IMosqueShareTarget mosqueShareTarget,
+        IAcarogluAccessService acarogluAccessService,
         ILogger<MainPageOptionsMenuService> logger
     )
 {
@@ -48,6 +50,42 @@ internal class MainPageOptionsMenuService(
         DeviceInformation,
         ResetApp,
         CloseApp,
+    }
+
+    /// <summary>
+    /// Unlocks the features that are not offered to everyone with a password, or locks them again.
+    /// </summary>
+    private async Task ChangeAccess()
+    {
+        if (acarogluAccessService.IsUnlocked)
+        {
+            if (await page.DisplayAlertAsync(AppResources.Access_Title, AppResources.Access_LockQuestion, AppResources.Common_Yes, AppResources.Common_No))
+            {
+                acarogluAccessService.Lock();
+                toastMessageService.Show(AppResources.Access_Locked);
+                await viewModel.ReloadAfterConfigurationImport();
+            }
+
+            return;
+        }
+
+        string? password = await page.DisplayPromptAsync(AppResources.Access_Title, AppResources.Access_PasswordPrompt);
+
+        if (password is null)
+        {
+            return;
+        }
+
+        // the check is slow on purpose, so it must not block the user interface
+        bool isRight = await Task.Run(() => acarogluAccessService.TryUnlock(password));
+        toastMessageService.Show(isRight ? AppResources.Access_Unlocked : AppResources.Access_WrongPassword);
+
+        if (isRight)
+        {
+            // shows what is offered now and starts looking up the location data of the unlocked
+            // provider for the places of all profiles
+            await viewModel.ReloadAfterUnlock();
+        }
     }
 
     private List<OptionsMenuSection> CreateMenuSections()
@@ -286,7 +324,8 @@ internal class MainPageOptionsMenuService(
                     break;
 
                 case EOptionsMenuAction.DeviceInformation:
-                    await page.DisplayAlertAsync(
+                    // the second button leads to the features that need a password
+                    bool wantsMore = await page.DisplayAlertAsync(
                         AppResources.Menu_DeviceInformation,
                         string.Format(
                             AppResources.Menu_DeviceInformationText,
@@ -302,7 +341,14 @@ internal class MainPageOptionsMenuService(
                             systemInfoService.GetSystemTimeZone().Id,
                             AppInfo.Current.VersionString,
                             AppInfo.Current.BuildString),
+                        AppResources.Access_More,
                         AppResources.Common_Ok);
+
+                    if (wantsMore)
+                    {
+                        await ChangeAccess();
+                    }
+
                     break;
 
                 case EOptionsMenuAction.ResetApp:

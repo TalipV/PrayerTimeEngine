@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Interfaces;
@@ -173,5 +175,38 @@ public class LiveApiTests : LiveApiTestBase
         // ASSERT
         places.Should().NotBeEmpty();
         placeWithTimezone.TimezoneInfo.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Acaroglu_GetCityOutlineForBerlin_FindsBorderAndHeights()
+    {
+        // ARRANGE
+        IAcarogluGeometryService geometryService = ServiceProvider.GetRequiredService<IAcarogluGeometryService>();
+        var redCityHall = new BasicPlaceInfo
+        {
+            Latitude = 52.51861M,
+            Longitude = 13.40833M,
+            InfoLanguageCode = "de",
+            Country = "Deutschland",
+            City = "Berlin",
+            CityDistrict = "",
+            PostCode = "",
+            Street = "",
+        };
+
+        // ACT
+        AcarogluCityOutline outline = await geometryService.GetCityOutlineAsync(redCityHall, default);
+
+        // ASSERT
+        // the dissertation (Eq. 4.91 to 4.99, with findings F-01 and F-10) has 52.338 to 52.675 N,
+        // 13.088 to 13.761 E and 117.6 m above a horizon at sea level
+        outline.HasOutline.Should().BeTrue();
+        outline.HasElevations.Should().BeTrue();
+        outline.Geometry.SouthernmostLatitude.Should().BeApproximately(52.338, 0.01);
+        outline.Geometry.NorthernmostLatitude.Should().BeApproximately(52.675, 0.01);
+        outline.Geometry.WesternmostLongitude.Should().BeApproximately(13.088, 0.01);
+        outline.Geometry.EasternmostLongitude.Should().BeApproximately(13.761, 0.01);
+        outline.Geometry.HighestElevation.Should().BeInRange(110, 120);
+        outline.Geometry.HorizonElevation.Should().BeInRange(0, 40);
     }
 }

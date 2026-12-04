@@ -17,6 +17,8 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Interfa
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Services;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Services;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.Mawaqit.Interfaces;
@@ -51,7 +53,7 @@ public static class InfrastructureServiceCollectionExtensions
         AddPersistence(services, databasePath);
         AddWebSocket(services);
         AddPlaceService(services, locationIQApiKey);
-        AddDynamicPrayerTimeProviders(services);
+        AddDynamicPrayerTimeProviders(services, locationIQApiKey);
         AddMosquePrayerTimeProviders(services);
         return services;
     }
@@ -103,7 +105,7 @@ public static class InfrastructureServiceCollectionExtensions
                 locationIQApiKey));
     }
 
-    private static void AddDynamicPrayerTimeProviders(IServiceCollection services)
+    private static void AddDynamicPrayerTimeProviders(IServiceCollection services, string locationIQApiKey)
     {
         // FAZILET
         services.AddTransient<IFaziletRepository, FaziletRepository>();
@@ -138,6 +140,17 @@ public static class InfrastructureServiceCollectionExtensions
         AddResilientRefitClient<IWaqtiApiClient>(services, "https://api.waqti.app/",
             CreateThrottleOptions("Waqti", minRequestIntervalMs: 100));
         services.AddTransient<IWaqtiApiService, WaqtiApiService>();
+
+        // ACAROGLU: calculated locally; only the outline (LocationIQ) and the heights of a city are looked up
+        // free without a key: 600 requests per minute, 10000 per day; a place needs up to eleven
+        AddResilientRefitClient<IOpenMeteoApiClient>(services, "https://api.open-meteo.com/",
+            CreateThrottleOptions("Open-Meteo", minRequestIntervalMs: 200));
+        services.AddTransient<IAcarogluGeometryService, AcarogluGeometryService>(sp =>
+            new AcarogluGeometryService(
+                sp.GetRequiredService<ILocationIQApiService>(),
+                sp.GetRequiredService<IOpenMeteoApiClient>(),
+                locationIQApiKey,
+                sp.GetRequiredService<ILogger<AcarogluGeometryService>>()));
     }
 
     private static void AddMosquePrayerTimeProviders(IServiceCollection services)
