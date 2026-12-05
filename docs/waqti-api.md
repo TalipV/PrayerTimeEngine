@@ -23,6 +23,12 @@ From 2026-12-02 to 2026-12-04 the app used `POST https://api.waqti.app/prayer/ti
 On 2026-12-05 Waqti renamed that unversioned route to `/prayer/times/month` (HTTP 404 on the old
 one) and dropped `fajrTomorrow` from the response; the live API tests caught it the same day.
 
+The same update changed some results. The test data in `tests/.../TestData/WaqtiTestData` was
+downloaded again on 2026-12-05. For Innsbruck on 2023-07-30: raw times moved by up to about
+15 seconds, Asr by 1 minute, and the `Diyanet` method now marks Fajr and Isha as `ValidIjtihad`
+with clearly different times (Fajr 03:39 instead of 03:30, Isha 22:42 instead of 22:58 local
+time).
+
 API documentation: https://www.waqti.app/developers (OpenAPI: https://api.waqti.app/openapi.json).
 
 ## Better option: an authorized `X-API-Key`

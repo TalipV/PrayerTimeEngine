@@ -78,10 +78,10 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
         result.Should().HaveCount(16);
 
         // derived from Fajr / Isha calculated for their own angle (exact raw times)
-        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrGhalas).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 02, 30));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrKaraha).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 24, 21));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrKaraha).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 15, 53));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribIshtibak).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 21, 56, 51));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrGhalas).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 02, 42));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrKaraha).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 24, 34));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrKaraha).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 16, 09));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribIshtibak).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 21, 57, 06));
 
         result.FirstOrDefault(x => x.TimeType == ETimeType.FajrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 03, 28, 00));
         result.FirstOrDefault(x => x.TimeType == ETimeType.FajrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 47, 00));
@@ -89,11 +89,11 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
         result.FirstOrDefault(x => x.TimeType == ETimeType.DuhaStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 06, 24, 00));
 
         result.FirstOrDefault(x => x.TimeType == ETimeType.DhuhrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 13, 25, 00));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.DhuhrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 17, 29, 00));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.DhuhrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 17, 28, 00));
 
-        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 17, 29, 00));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 17, 28, 00));
         result.FirstOrDefault(x => x.TimeType == ETimeType.AsrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 53, 00));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrMithlayn).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 18, 37, 00));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.AsrMithlayn).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 18, 36, 00));
 
         result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 53, 00));
         result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 23, 01, 00));
@@ -148,9 +148,9 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
 
         // ASSERT
         result.Should().HaveCount(4);
-        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 03, 30, 00));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.FajrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 03, 39, 00));
         result.FirstOrDefault(x => x.TimeType == ETimeType.FajrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 05, 47, 00));
-        result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 57, 00));
+        result.FirstOrDefault(x => x.TimeType == ETimeType.MaghribStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 20, 59, 00));
         result.FirstOrDefault(x => x.TimeType == ETimeType.IshaStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2023, 7, 30, 23, 01, 00));
 
         // one stored month per method

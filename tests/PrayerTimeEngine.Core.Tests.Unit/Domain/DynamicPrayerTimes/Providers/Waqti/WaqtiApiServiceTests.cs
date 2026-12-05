@@ -128,9 +128,9 @@ public class WaqtiApiServiceTests : BaseTest
                 .Single(x => x.Date == new LocalDate(2023, 7, 30))
                 .ToWaqtiPrayerTimes(longitude: 11.4041024M, latitude: 47.2692124M, fajrAngle: 7.5, ishaaAngle: 10);
 
-        // ASSERT (raw times: the published ones would be 03:00 and 19:59 because of safety minutes and rounding)
-        time.Fajr.Should().Be(Instant.FromUtc(2023, 7, 30, 3, 2, 30));
-        time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 19, 56, 51));
+        // ASSERT (raw times: the published ones would be 03:00 and 20:00 because of safety minutes and rounding)
+        time.Fajr.Should().Be(Instant.FromUtc(2023, 7, 30, 3, 2, 42));
+        time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 19, 57, 6));
     }
 
     [Fact]
@@ -181,8 +181,8 @@ public class WaqtiApiServiceTests : BaseTest
         time.Shuruq.Should().Be(Instant.FromUtc(2023, 7, 30, 3, 47, 0));
         time.Duha.Should().Be(Instant.FromUtc(2023, 7, 30, 4, 24, 0));
         time.Dhuhr.Should().Be(Instant.FromUtc(2023, 7, 30, 11, 25, 0));
-        time.Asr.Should().Be(Instant.FromUtc(2023, 7, 30, 15, 29, 0));
-        time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 37, 0));
+        time.Asr.Should().Be(Instant.FromUtc(2023, 7, 30, 15, 28, 0));
+        time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 36, 0));
         time.Maghrib.Should().Be(Instant.FromUtc(2023, 7, 30, 18, 53, 0));
         time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 21, 1, 0));
         time.NextFajr.Should().BeNull();
@@ -205,14 +205,14 @@ public class WaqtiApiServiceTests : BaseTest
         // ASSERT
         time.Method.Should().Be("Diyanet");
 
-        time.Fajr.Should().Be(Instant.FromUtc(2023, 7, 30, 1, 30, 0));
-        time.Shuruq.Should().Be(Instant.FromUtc(2023, 7, 30, 3, 42, 0));
+        time.Fajr.Should().Be(Instant.FromUtc(2023, 7, 30, 1, 39, 0));
+        time.Shuruq.Should().Be(Instant.FromUtc(2023, 7, 30, 3, 43, 0));
         time.Duha.Should().Be(Instant.FromUtc(2023, 7, 30, 4, 24, 0));
-        time.Dhuhr.Should().Be(Instant.FromUtc(2023, 7, 30, 11, 27, 0));
-        time.Asr.Should().Be(Instant.FromUtc(2023, 7, 30, 15, 31, 0));
-        time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 39, 0));
-        time.Maghrib.Should().Be(Instant.FromUtc(2023, 7, 30, 18, 57, 0));
-        time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 20, 58, 0));
+        time.Dhuhr.Should().Be(Instant.FromUtc(2023, 7, 30, 11, 26, 0));
+        time.Asr.Should().Be(Instant.FromUtc(2023, 7, 30, 15, 30, 0));
+        time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 38, 0));
+        time.Maghrib.Should().Be(Instant.FromUtc(2023, 7, 30, 18, 59, 0));
+        time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 20, 42, 0));
         time.NextFajr.Should().BeNull();
     }
 
