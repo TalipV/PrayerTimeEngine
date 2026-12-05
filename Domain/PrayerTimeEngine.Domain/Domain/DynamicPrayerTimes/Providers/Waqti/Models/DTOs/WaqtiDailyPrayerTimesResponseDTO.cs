@@ -46,11 +46,11 @@ public class WaqtiDailyPrayerTimesResponseDTO
     [JsonPropertyName("ishaa")]
     public WaqtiTimeResponseDTO? Ishaa { get; set; }
 
-    [JsonPropertyName("fajrTomorrow")]
-    public WaqtiTimeResponseDTO? FajrTomorrow { get; set; }
-
     /// <summary>
-    /// Maps the day to the cache entity. <paramref name="fajrAngle"/> and <paramref name="ishaaAngle"/>
+    /// Maps the day to the cache entity. <see cref="WaqtiDailyPrayerTimes.NextFajr"/> stays empty:
+    /// the response has no Fajr of the next day (since 2026-12-05), so the provider takes it from
+    /// the next day of the month.
+    /// <paramref name="fajrAngle"/> and <paramref name="ishaaAngle"/>
     /// are the angle overrides of the request (null: the angles of the method).
     /// </summary>
     /// <remarks>
@@ -85,7 +85,7 @@ public class WaqtiDailyPrayerTimesResponseDTO
             AsrMithlayn = GetTime(AsrTwoShadowLength),
             Maghrib = GetTime(Maghrib),
             Isha = GetTime(Ishaa),
-            NextFajr = GetTime(FajrTomorrow),
+            NextFajr = null,
         };
     }
 }

@@ -50,6 +50,14 @@ public class WaqtiDynamicPrayerTimeProvider(
                 continue;
             }
 
+            if (timeTypes.Contains(ETimeType.IshaEnd) && prayerTimes.NextFajr is null)
+            {
+                // the last day of a month: its next Fajr is the first one of the next month
+                WaqtiDailyPrayerTimes? nextDayPrayerTimes =
+                    await GetPrayerTimesInternal(date.Date.PlusDays(1), waqtiLocationData, requestKey, cancellationToken).ConfigureAwait(false);
+                prayerTimes.NextFajr = nextDayPrayerTimes?.Fajr;
+            }
+
             foreach (ETimeType timeType in timeTypes)
             {
                 // missing times are simply not returned
@@ -215,6 +223,16 @@ public class WaqtiDynamicPrayerTimeProvider(
                     dailyPrayerTimes.Method = requestKey.Method;
                     return dailyPrayerTimes;
                 })];
+
+            // the response has no Fajr of the next day, so it is taken from the next day of the
+            // month (the last day of the month gets it when it is requested, see GetPrayerTimesAsync)
+            for (int i = 0; i < monthPrayerTimes.Count - 1; i++)
+            {
+                if (monthPrayerTimes[i + 1].Date == monthPrayerTimes[i].Date.PlusDays(1))
+                {
+                    monthPrayerTimes[i].NextFajr = monthPrayerTimes[i + 1].Fajr;
+                }
+            }
 
             await waqtiRepository.InsertPrayerTimesAsync(monthPrayerTimes, cancellationToken).ConfigureAwait(false);
 

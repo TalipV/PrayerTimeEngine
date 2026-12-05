@@ -61,11 +61,7 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
         DateTimeZone timeZone = DateTimeZoneProviders.Tzdb[s_meccaLocationData.TimezoneName];
         int dayCount = CalendarSystem.Iso.GetDaysInMonth(year, month);
 
-        return [.. Enumerable.Range(1, dayCount).Select(day =>
-        {
-            LocalDate tomorrow = new LocalDate(year, month, day).PlusDays(1);
-
-            return new WaqtiDailyPrayerTimesResponseDTO
+        return [.. Enumerable.Range(1, dayCount).Select(day => new WaqtiDailyPrayerTimesResponseDTO
             {
                 Date = new LocalDate(year, month, day),
                 Timezone = timeZone,
@@ -78,9 +74,7 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
                 AsrTwoShadowLength = Time(year, month, day, 13, 30 + minuteOffset),
                 Maghrib = Time(year, month, day, 15, 10 + minuteOffset),
                 Ishaa = Time(year, month, day, 16, 30 + minuteOffset),
-                FajrTomorrow = Time(tomorrow.Year, tomorrow.Month, tomorrow.Day, 2, 11 + minuteOffset),
-            };
-        })];
+            })];
     }
 
     private void SetupApiResponse(string method, int minuteOffset = 0)
@@ -159,8 +153,29 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
         result.Single(x => x.TimeType == ETimeType.MaghribStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 18, 10));
         result.Single(x => x.TimeType == ETimeType.MaghribEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 19, 30));
         result.Single(x => x.TimeType == ETimeType.IshaStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 19, 30));
-        result.Single(x => x.TimeType == ETimeType.IshaEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 26, 5, 11));
+        result.Single(x => x.TimeType == ETimeType.IshaEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 26, 5, 10));
         result.Should().OnlyContain(x => x.ZonedDateTime.Zone.Id == "Asia/Riyadh");
+    }
+
+    [Fact]
+    public async Task GetPrayerTimesAsync_IshaEndOnLastDayOfMonth_FajrOfFirstDayOfNextMonth()
+    {
+        // ARRANGE
+        var date = new LocalDate(2024, 2, 29);
+        SetupApiResponse("Mwl2007");
+        List<GenericSettingConfiguration> configurations =
+        [
+            new WaqtiCalculationConfiguration { TimeType = ETimeType.IshaEnd, Method = "Mwl2007" },
+        ];
+
+        // ACT
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> result =
+            await _waqtiDynamicPrayerTimeProvider.GetPrayerTimesAsync(GetZonedDate(date), s_meccaLocationData, configurations, default);
+
+        // ASSERT
+        result.Single(x => x.TimeType == ETimeType.IshaEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 3, 1, 5, 10));
+        await _waqtiApiServiceMock.Received(1).GetMonthPrayerTimesAsync(Arg.Is<WaqtiMonthPrayerTimesRequestDTO>(x => x.Month == 2), Arg.Any<CancellationToken>());
+        await _waqtiApiServiceMock.Received(1).GetMonthPrayerTimesAsync(Arg.Is<WaqtiMonthPrayerTimesRequestDTO>(x => x.Month == 3), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -217,6 +232,9 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
             && x.Latitude == s_meccaLocationData.Latitude
             && x.Longitude == s_meccaLocationData.Longitude
             && x.Date.Year == 2024 && x.Date.Month == 2);
+        // the next Fajr is the Fajr of the next day; the last day of the month gets it only when it is requested
+        insertedTimes.Where(x => x.Date.Day < 29).Should().OnlyContain(x => x.NextFajr == x.Fajr!.Value.Plus(Duration.FromDays(1)));
+        insertedTimes.Single(x => x.Date.Day == 29).NextFajr.Should().BeNull();
     }
 
     [Fact]
@@ -271,7 +289,7 @@ public class WaqtiDynamicPrayerTimeProviderTests : BaseTest
         result.Single(x => x.TimeType == ETimeType.FajrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 5, 15));
         result.Single(x => x.TimeType == ETimeType.FajrEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 6, 30));
         result.Single(x => x.TimeType == ETimeType.DhuhrStart).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 25, 12, 20));
-        result.Single(x => x.TimeType == ETimeType.IshaEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 26, 5, 16));
+        result.Single(x => x.TimeType == ETimeType.IshaEnd).ZonedDateTime.LocalDateTime.Should().Be(new LocalDateTime(2024, 2, 26, 5, 15));
 
         await _waqtiApiServiceMock.Received(1).GetMonthPrayerTimesAsync(Arg.Is<WaqtiMonthPrayerTimesRequestDTO>(x => x.Method == "Mwl2007"), Arg.Any<CancellationToken>());
         await _waqtiApiServiceMock.Received(1).GetMonthPrayerTimesAsync(Arg.Is<WaqtiMonthPrayerTimesRequestDTO>(x => x.Method == "Diyanet"), Arg.Any<CancellationToken>());

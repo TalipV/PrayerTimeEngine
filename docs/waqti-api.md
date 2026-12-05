@@ -1,12 +1,16 @@
 # Waqti API: current setup and open options
 
-## Current setup (since 2026-12-02)
+## Current setup (since 2026-12-05)
 
 The Waqti provider calls the **official** Waqti REST API **without an API key**:
 
-- `POST https://api.waqti.app/prayer/times_monthCustom`
-- Body and response have the same format as the old internal route (`method`, optional
-  `overrides.fajrAngle` / `overrides.ishaaAngle`).
+- `POST https://api.waqti.app/v1/prayer/times/month`
+- Body: `latitude`, `longitude`, `elevation`, `timezone`, `year`, `month`, `method`, optional
+  `overrides.fajrAngle` / `overrides.ishaaAngle`. Response: one object per day of the month.
+- Only the versioned routes (`/v1/...`) are used. The unversioned `/prayer/...` routes are Waqti's
+  "experimental sandbox" and change without notice (see https://api.waqti.app/llms.txt).
+- The response no longer has `fajrTomorrow`. The end of Isha (next Fajr) is taken from the Fajr
+  of the next day; for the last day of a month the provider loads the next month.
 - Requests without a key are rate-limited. Waqti does not publish the limit. One request returns
   a whole month and is cached on the device, so the app needs few requests.
 
@@ -14,6 +18,10 @@ Until 2026-12-01 the app used the internal route of the website
 (`https://www.waqti.app/api/quarkus/prayer/times_monthCustom`). Waqti removed it; the new internal
 route (`/api/prayer/prayer/times_monthCustom`) answers automated requests with HTTP 403 and points
 to `https://api.waqti.app`. The scheduled live API tests caught this on 2026-12-02.
+
+From 2026-12-02 to 2026-12-04 the app used `POST https://api.waqti.app/prayer/times_monthCustom`.
+On 2026-12-05 Waqti renamed that unversioned route to `/prayer/times/month` (HTTP 404 on the old
+one) and dropped `fajrTomorrow` from the response; the live API tests caught it the same day.
 
 API documentation: https://www.waqti.app/developers (OpenAPI: https://api.waqti.app/openapi.json).
 

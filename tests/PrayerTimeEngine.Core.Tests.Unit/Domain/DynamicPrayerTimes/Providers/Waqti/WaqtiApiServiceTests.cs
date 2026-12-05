@@ -75,7 +75,7 @@ public class WaqtiApiServiceTests : BaseTest
 
         // ASSERT
         requestMethod.Should().Be(HttpMethod.Post);
-        requestUri.Should().Be("https://api.waqti.app/prayer/times_monthCustom");
+        requestUri.Should().Be("https://api.waqti.app/v1/prayer/times/month");
         requestContentType.Should().Be("application/json");
         requestBody.Should().Be(
             """{"latitude":47.2692124,"longitude":11.4041024,"elevation":0,"timezone":"Europe/Vienna","year":2023,"month":7,"method":"Mwl2007"}""");
@@ -185,7 +185,7 @@ public class WaqtiApiServiceTests : BaseTest
         time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 37, 0));
         time.Maghrib.Should().Be(Instant.FromUtc(2023, 7, 30, 18, 53, 0));
         time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 21, 1, 0));
-        time.NextFajr.Should().Be(Instant.FromUtc(2023, 7, 31, 1, 30, 0));
+        time.NextFajr.Should().BeNull();
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class WaqtiApiServiceTests : BaseTest
         time.AsrMithlayn.Should().Be(Instant.FromUtc(2023, 7, 30, 16, 39, 0));
         time.Maghrib.Should().Be(Instant.FromUtc(2023, 7, 30, 18, 57, 0));
         time.Isha.Should().Be(Instant.FromUtc(2023, 7, 30, 20, 58, 0));
-        time.NextFajr.Should().Be(Instant.FromUtc(2023, 7, 31, 1, 32, 0));
+        time.NextFajr.Should().BeNull();
     }
 
     [Fact]

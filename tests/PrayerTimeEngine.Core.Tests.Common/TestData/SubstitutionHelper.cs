@@ -95,7 +95,7 @@ public class SubstitutionHelper
         static HttpResponseMessage HandleRequestFunc(HttpRequestMessage request)
         {
             if (request.Method != HttpMethod.Post
-                || request.RequestUri.AbsoluteUri != $"{WAQTI_BASE_URL}/prayer/times_monthCustom")
+                || request.RequestUri.AbsoluteUri != $"{WAQTI_BASE_URL}/v1/prayer/times/month")
             {
                 throw new Exception($"No response registered for {request.Method} {request.RequestUri.AbsoluteUri}");
             }
