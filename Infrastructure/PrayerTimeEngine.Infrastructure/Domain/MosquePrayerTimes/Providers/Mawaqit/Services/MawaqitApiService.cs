@@ -16,9 +16,16 @@ public partial class MawaqitApiService(
         HttpClient httpClient
     ) : IMawaqitApiService
 {
+    // Since December 2026 the regular mosque page (".../de/hamza-koln") no longer contains the prayer
+    // time data as readable JavaScript: it is shipped as an encoded "screen-payload". The mobile view of
+    // the same mosque (".../de/m/hamza-koln") still contains it as "confData", with the whole year.
+    // It only exists under the slug, not under "id/1234"; the stored external ID is always the slug
+    // (see GetMosqueIdentityAsync).
+    private static string GetMobilePagePath(string slug) => $"m/{slug}";
+
     public async Task<MawaqitResponseDTO> GetPrayerTimesAsync(string externalID, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await GetPageAsync(externalID, cancellationToken).ConfigureAwait(false);
+        HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(externalID), cancellationToken).ConfigureAwait(false);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -87,7 +94,27 @@ public partial class MawaqitApiService(
         var doc = new HtmlDocument();
         doc.LoadHtml(pageContent);
 
-        return new MosqueIdentity(GetSlug(doc, externalID), GetMosqueName(doc));
+        // the slug comes from the canonical link of the regular page; the name from the page data,
+        // which only the mobile view still contains readably
+        string slug = GetSlug(doc, externalID);
+        string? name = GetMosqueName(doc) ?? await GetMosqueNameFromMobilePageAsync(slug, cancellationToken).ConfigureAwait(false);
+
+        return new MosqueIdentity(slug, name);
+    }
+
+    private async Task<string?> GetMosqueNameFromMobilePageAsync(string slug, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(slug), cancellationToken).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            // the name is only a nicer profile name; without it the profile is named after the identifier
+            return null;
+        }
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        return GetMosqueName(doc);
     }
 
     private static string GetSlug(HtmlDocument doc, string externalID)

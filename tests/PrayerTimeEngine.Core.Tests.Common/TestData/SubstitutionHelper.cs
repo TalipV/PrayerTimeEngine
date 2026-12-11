@@ -163,7 +163,7 @@ public class SubstitutionHelper
             Stream responseStream =
                 request.RequestUri.AbsoluteUri switch
                 {
-                    "https://mawaqit.net/de/hamza-koln" => File.OpenRead(Path.Combine(TestDataHelper.MAWAQIT_TEST_DATA_FILE_PATH, "Mawaqit_ResponsePageContent_20240829_hamza-koln.txt")),
+                    "https://mawaqit.net/de/hamza-koln" or "https://mawaqit.net/de/m/hamza-koln" => File.OpenRead(Path.Combine(TestDataHelper.MAWAQIT_TEST_DATA_FILE_PATH, "Mawaqit_ResponsePageContent_20240829_hamza-koln.txt")),
                     _ => throw new Exception($"No response registered for URL: {request.RequestUri.AbsoluteUri}")
                 };
 
