@@ -148,7 +148,10 @@ public class LiveApiTests : LiveApiTestBase
         today.Ishaa!.GetRawInstantIfValid().Should().NotBeNull();
     }
 
-    [Fact]
+    // Since 2026-12-11 Mawaqit ships the prayer time data of more and more mosques only as an encoded
+    // "screen-payload" (also in the mobile view), and its API is private. The test fails until there
+    // is a sanctioned way to get the data again.
+    [Fact(Skip = "Mawaqit no longer offers the prayer time data readably (encoded screen-payload since 2026-12-11)")]
     public async Task Mawaqit_GetTimesForHamzaMosque_ReturnsTimes()
     {
         // ARRANGE
