@@ -1,9 +1,9 @@
 // Smoke tests against the real LocationIQ API: they only check that each call the Worker makes still
 // answers and the answer still roughly has the expected shape. They run nightly (live-api-tests
-// workflow), never in the normal build. Without the LOCATIONIQ_API_KEY environment variable they are
-// skipped.
+// workflow), never in the normal build. Without the LOCATIONIQ_API_KEY environment variable they
+// fail, so a missing repository secret cannot hide an outage.
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { LocationIQClient, LocationIQThrottle, systemClock } from "../../src/locationIQ";
 import { toCityOutline, toPlace, toSearchResults, toTimezone } from "../../src/places";
 
@@ -14,7 +14,13 @@ const client = new LocationIQClient(apiKey ?? "", (request) => fetch(request), n
 
 const TIMEOUT_MS = 30_000;
 
-describe.skipIf(!apiKey)("LocationIQ (live)", () => {
+describe("LocationIQ (live)", () => {
+  beforeAll(() => {
+    if (!apiKey) {
+      throw new Error("LOCATIONIQ_API_KEY is not set (repository secret in the live-api-tests workflow)");
+    }
+  });
+
   it("search finds Innsbruck in Austria", { timeout: TIMEOUT_MS }, async () => {
     const places = toSearchResults(await client.search("Innsbruck", "de"), "de");
 

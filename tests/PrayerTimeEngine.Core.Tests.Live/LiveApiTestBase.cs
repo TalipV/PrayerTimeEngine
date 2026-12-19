@@ -16,10 +16,18 @@ public abstract class LiveApiTestBase : BaseTest
 {
     /// <summary>
     /// The app's backend (Server/Api). Its address comes from the <c>BACKEND_BASE_URL</c>
-    /// environment variable; without it the place tests are skipped (see <see cref="BackendBaseUrl"/>).
+    /// environment variable (repository variable in the live-api-tests workflow); without it the tests
+    /// that go through the backend fail (see <see cref="RequireBackendBaseUrl"/>).
     /// </summary>
     protected static string? BackendBaseUrl { get; } =
         Environment.GetEnvironmentVariable("BACKEND_BASE_URL") is { Length: > 0 } url ? url : null;
+
+    /// <summary>Fails the test with a clear message if the backend's address is not configured.</summary>
+    protected static void RequireBackendBaseUrl()
+    {
+        BackendBaseUrl.Should().NotBeNull(
+            "the place look ups run through the app's backend, whose address comes from the BACKEND_BASE_URL environment variable");
+    }
 
     protected ServiceProvider ServiceProvider { get; } = CreateServiceProvider(serviceCollection =>
     {

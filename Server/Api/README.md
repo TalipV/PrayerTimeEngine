@@ -68,7 +68,7 @@ Put it into `AppConfig.BACKEND_BASE_URL` (MAUI project) and into the repository 
 
 ```
 npm test          # unit tests (vitest), use the LocationIQ answers in tests/.../LocationIQTestData
-npm run test:live # calls the real LocationIQ API; needs LOCATIONIQ_API_KEY, skipped without it
+npm run test:live # calls the real LocationIQ API; needs LOCATIONIQ_API_KEY, fails without it
 npm run typecheck
 npm run dev       # local Worker; put LOCATIONIQ_API_KEY=... into .dev.vars (not committed)
 ```

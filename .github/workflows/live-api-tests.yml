@@ -25,7 +25,7 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
       # address of the app's backend (Server/Api); repository variable. Without it the tests
-      # of the place look ups return without checking anything
+      # that go through the backend fail
       BACKEND_BASE_URL: ${{ vars.BACKEND_BASE_URL }}
 
     steps:
@@ -64,7 +64,7 @@ jobs:
 
   # LocationIQ called directly by the backend's code (Server/Api), the same way the deployed Worker
   # calls it. Separate job, so a failure here names the API. Without the repository secret
-  # LOCATIONIQ_API_KEY the tests are reported as skipped.
+  # LOCATIONIQ_API_KEY the tests fail.
   backend-live-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
