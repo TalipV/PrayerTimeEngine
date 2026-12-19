@@ -33,6 +33,7 @@ Claude Code cloud sessions get a .NET SDK from the environment's setup script, b
   dotnet build PrayerTimeEngine.Core.Tests.Integration/PrayerTimeEngine.Core.Tests.Integration.csproj
   dotnet test PrayerTimeEngine.Core.Tests.Unit/PrayerTimeEngine.Core.Tests.Unit.csproj
   dotnet test PrayerTimeEngine.Core.Tests.Integration/PrayerTimeEngine.Core.Tests.Integration.csproj
+  dotnet test tests/PrayerTimeEngine.Api.Tests/PrayerTimeEngine.Api.Tests.csproj
   ```
 - `PrayerTimeEngine.MAUI` is built by GitHub Actions (`.github/workflows`), not here.
 - `Server/Api` is a Cloudflare Worker (TypeScript) for the place look ups (search,
@@ -103,6 +104,11 @@ point inward only):
 - **`PrayerTimeEngine.MAUI`** (ring 4, presentation) — UI + the real composition root,
   which calls `AddApplication()` + `AddInfrastructure(...)` and registers the
   platform-specific port implementations.
+- **`PrayerTimeEngine.Api`** (ring 4, presentation) — the engine as an ASP.NET Core web
+  API for a server. Calls `AddApplication()` + `AddInfrastructureWithLocationIQ(...)`: it
+  answers the place look ups itself (straight from LocationIQ, same routes and JSON as the
+  Worker in `Server/Api`) and offers stateless prayer time routes. Tests in
+  `tests/PrayerTimeEngine.Api.Tests` (WebApplicationFactory). See its README.md.
 
 Namespaces are still rooted at `PrayerTimeEngine.Core.*` (a deliberate no-churn choice);
 the rings are enforced by the csproj references, not by namespace names.

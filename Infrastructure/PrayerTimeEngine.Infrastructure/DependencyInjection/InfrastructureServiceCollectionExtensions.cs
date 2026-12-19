@@ -27,6 +27,7 @@ using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.MyMosq.Interfaces
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.MyMosq.Services;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Services;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Services;
@@ -51,7 +52,8 @@ public static class InfrastructureServiceCollectionExtensions
     /// <summary>The place API accepts only this client (together with the X-App-Key header).</summary>
     private const string PlaceApiUserAgent = "PrayerTimeEngine/1.0";
 
-    /// <param name="backendBaseUrl">The app's own server (Server/Api); today only the place look ups run through it.</param>
+    /// <summary>For the app: the place look ups go to the app's backend.</summary>
+    /// <param name="backendBaseUrl">The app's own server (Server/Api or the ASP.NET Core API); today only the place look ups run through it.</param>
     /// <param name="backendApiKey">Sent as X-App-Key to that server.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
@@ -59,12 +61,32 @@ public static class InfrastructureServiceCollectionExtensions
         string backendBaseUrl,
         string? backendApiKey = null)
     {
+        AddCommon(services, databasePath);
+        AddBackendPlaceApi(services, backendBaseUrl, backendApiKey);
+        return services;
+    }
+
+    /// <summary>
+    /// For the backend itself (Presentation/PrayerTimeEngine.Api): the place look ups go straight to
+    /// LocationIQ and are answered in C# with the same shapes as the Cloudflare Worker.
+    /// </summary>
+    public static IServiceCollection AddInfrastructureWithLocationIQ(
+        this IServiceCollection services,
+        string databasePath,
+        string locationIQApiKey)
+    {
+        AddCommon(services, databasePath);
+        AddLocationIQPlaceApi(services, locationIQApiKey);
+        return services;
+    }
+
+    private static void AddCommon(IServiceCollection services, string databasePath)
+    {
         AddPersistence(services, databasePath);
         AddWebSocket(services);
-        AddPlaceService(services, backendBaseUrl, backendApiKey);
+        services.AddTransient<IPlaceService, PlaceService>();
         AddDynamicPrayerTimeProviders(services);
         AddMosquePrayerTimeProviders(services);
-        return services;
     }
 
     private static void AddPersistence(IServiceCollection services, string databasePath)
@@ -92,7 +114,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddTransient<IWebSocketClient, WebSocketClient>(_ => new WebSocketClient(new ClientWebSocket()));
     }
 
-    private static void AddPlaceService(IServiceCollection services, string backendBaseUrl, string? backendApiKey)
+    private static void AddBackendPlaceApi(IServiceCollection services, string backendBaseUrl, string? backendApiKey)
     {
         // The app's own place API (Server/Api, a Cloudflare Worker) asks LocationIQ and caches the
         // answers for all users. LocationIQ's free plan allows 2 requests per second, and a cache miss
@@ -116,8 +138,25 @@ public static class InfrastructureServiceCollectionExtensions
                     client.DefaultRequestHeaders.Add("X-App-Key", backendApiKey);
                 }
             });
+    }
 
-        services.AddTransient<IPlaceService, PlaceService>();
+    private static void AddLocationIQPlaceApi(IServiceCollection services, string locationIQApiKey)
+    {
+        // Free plan: 2 requests per second (plus minute and day quotas): the most careful throttle and
+        // the same retry pipeline as the other APIs, which also waits out a 429 cooldown.
+        AddResilientRefitClient<ILocationIQApiClient>(
+            services,
+            "https://eu1.locationiq.com/v1/",
+            new ApiThrottleOptions(
+                ApiName: "LocationIQ",
+                MinRequestInterval: TimeSpan.FromMilliseconds(550),
+                MaxRequestInterval: TimeSpan.FromSeconds(3),
+                DefaultCooldown: TimeSpan.FromSeconds(1),
+                MaxCooldown: TimeSpan.FromMinutes(5),
+                MaxWaitBeforeFailing: s_maxThrottleWait));
+
+        services.AddTransient<IPlaceApiService, LocationIQPlaceApiService>(sp =>
+            new LocationIQPlaceApiService(sp.GetRequiredService<ILocationIQApiClient>(), locationIQApiKey));
     }
 
     private static void AddDynamicPrayerTimeProviders(IServiceCollection services)

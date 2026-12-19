@@ -5,6 +5,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.D
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models.DTOs;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ.DTOs;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 
 namespace PrayerTimeEngine.Core.Data.JsonSerialization;
@@ -37,6 +38,11 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 [JsonSerializable(typeof(List<PlaceApiPlaceDTO>))]
 [JsonSerializable(typeof(PlaceApiPlaceDTO))]
 [JsonSerializable(typeof(PlaceApiCityOutlineDTO))]
+// LocationIQ (only for the ASP.NET Core API, which asks LocationIQ itself)
+[JsonSerializable(typeof(LocationIQTimezoneResponseDTO))]
+[JsonSerializable(typeof(List<LocationIQPlace>))]
+[JsonSerializable(typeof(LocationIQPlace))]
+[JsonSerializable(typeof(LocationIQOutlineResponseDTO))]
 // Open-Meteo
 [JsonSerializable(typeof(OpenMeteoElevationResponseDTO))]
 internal sealed partial class RefitJsonContext : JsonSerializerContext;

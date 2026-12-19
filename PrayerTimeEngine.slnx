@@ -18,6 +18,7 @@
     <Project Path="Infrastructure\PrayerTimeEngine.Infrastructure\PrayerTimeEngine.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/4 - Presentation/">
+    <Project Path="Presentation\PrayerTimeEngine.Api\PrayerTimeEngine.Api.csproj" />
     <Project Path="Presentation\PrayerTimeEngine.MAUI\PrayerTimeEngine.MAUI.csproj">
       <Platform Solution="Debug|x64" Project="x64" />
       <Build Solution="Release|x64" Project="false" />
@@ -26,6 +27,7 @@
     </Project>
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests\PrayerTimeEngine.Api.Tests\PrayerTimeEngine.Api.Tests.csproj" />
     <Project Path="tests\PrayerTimeEngine.Core.Tests.Common\PrayerTimeEngine.Core.Tests.Common.csproj" />
     <Project Path="tests\PrayerTimeEngine.Core.Tests.Integration\PrayerTimeEngine.Core.Tests.Integration.csproj" />
     <Project Path="tests\PrayerTimeEngine.Core.Tests.Live\PrayerTimeEngine.Core.Tests.Live.csproj" />

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    ONION ring 4 (presentation), next to the MAUI app: the backend as an ASP.NET Core web API.
+    It hosts the same engine as the app (Application + Infrastructure) and answers the place look ups
+    with the same routes and JSON as the Cloudflare Worker in Server/Api.
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>PrayerTimeEngine.Api</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- workstation GC: far less memory on a small server than server GC (see README.md) -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <UserSecretsId>prayertimeengine-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Domain\PrayerTimeEngine.Domain\PrayerTimeEngine.Domain.csproj" />
+    <ProjectReference Include="..\..\Application\PrayerTimeEngine.Application\PrayerTimeEngine.Application.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\PrayerTimeEngine.Infrastructure\PrayerTimeEngine.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrayerTimeEngine.Api.Tests" />
+  </ItemGroup>
+
+</Project>

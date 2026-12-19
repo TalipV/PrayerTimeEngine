@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.wrangler/
+**/*.db
+.git/
+.vs/
+graphify-out/

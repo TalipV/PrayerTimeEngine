@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the ASP.NET Core API (Presentation/PrayerTimeEngine.Api) in memory (WebApplicationFactory). -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrayerTimeEngine.Core.Tests.Common\PrayerTimeEngine.Core.Tests.Common.csproj" />
+    <ProjectReference Include="..\..\Presentation\PrayerTimeEngine.Api\PrayerTimeEngine.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+
+</Project>
