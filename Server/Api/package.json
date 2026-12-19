@@ -1,0 +1,20 @@
+{
+  "name": "prayertimeengine-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend of the PrayerTimeEngine app (Cloudflare Worker). Today it answers the place look ups (search, reverse look up, time zone, city outline) through LocationIQ, with a shared cache.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}

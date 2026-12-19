@@ -35,6 +35,9 @@ Claude Code cloud sessions get a .NET SDK from the environment's setup script, b
   dotnet test PrayerTimeEngine.Core.Tests.Integration/PrayerTimeEngine.Core.Tests.Integration.csproj
   ```
 - `PrayerTimeEngine.MAUI` is built by GitHub Actions (`.github/workflows`), not here.
+- `Server/Api` is a Cloudflare Worker (TypeScript) for the place look ups (search,
+  reverse, time zone, Acaroğlu city outline); it holds the LocationIQ key. Test it with
+  `npm install`, `npm test` and `npm run typecheck` in that folder. See its README.md.
 - The Domain/Application/Infrastructure builds emit ~160 nullable warnings today; they
   are pre-existing, so only worry about warnings your own change introduces.
 

@@ -1,0 +1,30 @@
+{
+  // Backend of the app (today the place look ups). Deploy: npm run deploy
+  // Secret (never in this file): wrangler secret put LOCATIONIQ_API_KEY
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prayertimeengine-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-15",
+  // reachable at https://prayertimeengine-api.ibnabdullah.workers.dev; no preview URLs per version
+  "workers_dev": true,
+  "preview_urls": false,
+  // Off on purpose: Workers Logs are billed separately from requests and CPU, and the Workers
+  // spending limit does not cover them. Turn on only for debugging (50 GB per month are included).
+  "observability": { "enabled": false },
+
+  "vars": {
+    // Sent by the app as X-App-Key (AppApiKeys.Backend). The repository is public, so this is no
+    // secret: it only keeps casual misuse away (see README.md).
+    "APP_KEY": "Sd-kyuTvn5WYfkOFFcFfwOhOTj3VWWvx"
+  },
+
+  // Requests per client IP and minute. The app sends one search per pause while typing, so 60 per
+  // minute is far above normal use and stops scripted abuse of the LocationIQ quota.
+  "ratelimits": [
+    {
+      "name": "CLIENT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ]
+}

@@ -189,6 +189,13 @@ needs the key); the tests use a substitute.
 If Talip wants the public Nominatim server after all, only `AcarogluGeometryService.GetBorder`
 and one Refit interface change.
 
+Update 2026-12-19 (Claude, branch `feature/place-api-worker`): the app no longer calls LocationIQ
+itself. It asks its own place API (Cloudflare Worker in `Server/Api`, route `/v1/city-outline`),
+which makes the same LocationIQ call (`/reverse?zoom=10&polygon_geojson=1`) with the key and passes
+the GeoJSON on unchanged. Source and data are the same; only the route and a cache of 30 days are
+new. Tried on 2026-12-19 against the deployed Worker: the live test
+`Acaroglu_GetCityOutlineForBerlin_FindsBorderAndHeights` passes through it.
+
 ## D-016 How the heights are sampled (Claude, 2026-12-01)
 
 `AcarogluGeometryService` follows section 4.2.2 with a grid instead of a full elevation model:

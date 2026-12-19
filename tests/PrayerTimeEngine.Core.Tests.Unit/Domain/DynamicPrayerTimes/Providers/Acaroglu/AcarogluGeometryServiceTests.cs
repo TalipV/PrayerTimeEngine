@@ -7,14 +7,14 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Models;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ.DTOs;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 
 namespace PrayerTimeEngine.Core.Tests.Unit.Domain.DynamicPrayerTimes.Providers.Acaroglu;
 
 public class AcarogluGeometryServiceTests
 {
-    private readonly ILocationIQApiService _locationIQApiServiceMock = Substitute.For<ILocationIQApiService>();
+    private readonly IPlaceApiService _placeApiServiceMock = Substitute.For<IPlaceApiService>();
     private readonly IOpenMeteoApiClient _openMeteoApiClientMock = Substitute.For<IOpenMeteoApiClient>();
     private readonly AcarogluGeometryService _service;
 
@@ -45,9 +45,8 @@ public class AcarogluGeometryServiceTests
     public AcarogluGeometryServiceTests()
     {
         _service = new AcarogluGeometryService(
-            _locationIQApiServiceMock,
+            _placeApiServiceMock,
             _openMeteoApiClientMock,
-            "key",
             NullLogger<AcarogluGeometryService>.Instance);
     }
 
@@ -140,8 +139,8 @@ public class AcarogluGeometryServiceTests
     public async Task GetCityOutlineAsync_OutlineServiceFails_FallsBackToSinglePoint()
     {
         // ARRANGE
-        _locationIQApiServiceMock
-            .GetCityOutlineAsync(default, default, default!, default)
+        _placeApiServiceMock
+            .GetCityOutlineAsync(default, default, default)
             .ThrowsAsyncForAnyArgs(new HttpRequestException("no connection"));
         SetUpElevations((_, _) => 574.0);
 
@@ -190,9 +189,9 @@ public class AcarogluGeometryServiceTests
 
     private void SetUpOutline(string geoJson)
     {
-        _locationIQApiServiceMock
-            .GetCityOutlineAsync(s_place.Latitude, s_place.Longitude, "key", Arg.Any<CancellationToken>())
-            .Returns(new LocationIQOutlineResponseDTO { GeoJson = JsonDocument.Parse(geoJson).RootElement });
+        _placeApiServiceMock
+            .GetCityOutlineAsync(s_place.Latitude, s_place.Longitude, Arg.Any<CancellationToken>())
+            .Returns(new PlaceApiCityOutlineDTO { GeoJson = JsonDocument.Parse(geoJson).RootElement });
     }
 
     private void SetUpElevations(Func<double, double, double> getElevation, List<int>? requestSizes = null)

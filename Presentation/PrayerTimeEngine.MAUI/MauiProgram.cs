@@ -198,7 +198,7 @@ public static class MauiProgram
         // ONION inner rings — one call each. All persistence, HTTP/Refit, WebSocket and
         // orchestration wiring now lives in the Application/Infrastructure composition roots.
         serviceCollection.AddApplication();
-        serviceCollection.AddInfrastructure(AppConfig.DATABASE_PATH, AppApiKeys.LocationIQ);
+        serviceCollection.AddInfrastructure(AppConfig.DATABASE_PATH, AppConfig.BACKEND_BASE_URL, AppApiKeys.Backend);
 
         AddPresentationLayerServices(serviceCollection);
         AddPlatformSpecificServices(serviceCollection);

@@ -15,10 +15,11 @@ namespace PrayerTimeEngine.Core.Tests.Live;
 public abstract class LiveApiTestBase : BaseTest
 {
     /// <summary>
-    /// The app's public LocationIQ key (see <c>AppApiKeys.cs</c> in the MAUI project), overridable
-    /// through the <c>LOCATIONIQ_API_KEY</c> environment variable.
+    /// The app's backend (Server/Api). Its address comes from the <c>BACKEND_BASE_URL</c>
+    /// environment variable; without it the place tests are skipped (see <see cref="BackendBaseUrl"/>).
     /// </summary>
-    private const string DefaultLocationIQApiKey = "pk.5fdf59f9c3682abc89749e42d1f68d8d";
+    protected static string? BackendBaseUrl { get; } =
+        Environment.GetEnvironmentVariable("BACKEND_BASE_URL") is { Length: > 0 } url ? url : null;
 
     protected ServiceProvider ServiceProvider { get; } = CreateServiceProvider(serviceCollection =>
     {
@@ -26,6 +27,7 @@ public abstract class LiveApiTestBase : BaseTest
         serviceCollection.AddSingleton(Substitute.For<ISystemInfoService>());
         serviceCollection.AddInfrastructure(
             databasePath: ":memory:",
-            locationIQApiKey: Environment.GetEnvironmentVariable("LOCATIONIQ_API_KEY") ?? DefaultLocationIQApiKey);
+            backendBaseUrl: BackendBaseUrl ?? "http://backend.invalid/",
+            backendApiKey: Environment.GetEnvironmentVariable("BACKEND_API_KEY") ?? "Sd-kyuTvn5WYfkOFFcFfwOhOTj3VWWvx"); // AppApiKeys.Backend
     });
 }

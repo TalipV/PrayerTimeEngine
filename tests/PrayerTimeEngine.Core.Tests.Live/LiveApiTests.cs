@@ -166,9 +166,14 @@ public class LiveApiTests : LiveApiTestBase
     }
 
     [Fact]
-    public async Task LocationIQ_SearchInnsbruck_FindsPlaceWithTimezone()
+    public async Task PlaceApi_SearchInnsbruck_FindsPlaceWithTimezone()
     {
         // ARRANGE
+        if (BackendBaseUrl is null)
+        {
+            return; // no place API configured (BACKEND_BASE_URL); xunit 2 cannot skip at run time
+        }
+
         IPlaceService placeService = ServiceProvider.GetRequiredService<IPlaceService>();
 
         // ACT
@@ -184,6 +189,11 @@ public class LiveApiTests : LiveApiTestBase
     public async Task Acaroglu_GetCityOutlineForBerlin_FindsBorderAndHeights()
     {
         // ARRANGE
+        if (BackendBaseUrl is null)
+        {
+            return; // the outline comes from the place API (BACKEND_BASE_URL); xunit 2 cannot skip at run time
+        }
+
         IAcarogluGeometryService geometryService = ServiceProvider.GetRequiredService<IAcarogluGeometryService>();
         var redCityHall = new BasicPlaceInfo
         {

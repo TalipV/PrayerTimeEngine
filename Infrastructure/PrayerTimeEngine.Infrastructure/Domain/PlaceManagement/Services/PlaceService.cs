@@ -1,31 +1,24 @@
 using System.Globalization;
-using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Interfaces;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Models;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ.DTOs;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 
 namespace PrayerTimeEngine.Core.Domain.PlaceManagement.Services;
 
 /// <summary>
-/// Place search and look ups through LocationIQ. Its rate limit (2 requests per second on the free plan)
-/// is not handled here but by the HTTP pipeline of the client (see <c>ApiThrottle</c>): it spaces the
-/// requests, waits for cooldowns after a 429 and retries.
+/// Place search and look ups through the app's own place API (<c>Server/Api</c>). The API talks to
+/// LocationIQ, filters and converts the places and caches them; this class only copies the answers into
+/// the app's models. Rate limits are handled by the HTTP pipeline of the client (see <c>ApiThrottle</c>).
 /// </summary>
-public class PlaceService(
-        ILocationIQApiService locationIQApiService,
-        string apiKey
-    ) : IPlaceService
+public class PlaceService(IPlaceApiService placeApiService) : IPlaceService
 {
-    private readonly string _apiKey = apiKey;
-
     public async Task<ProfilePlaceInfo> GetTimezoneInfo(BasicPlaceInfo basicPlaceInfo, CancellationToken cancellationToken)
     {
-        LocationIQTimezoneResponseDTO locationIQTimezone =
-            await locationIQApiService.GetTimezoneAsync(
+        PlaceApiTimezoneDTO timezone =
+            await placeApiService.GetTimezoneAsync(
                 basicPlaceInfo.Latitude,
                 basicPlaceInfo.Longitude,
-                _apiKey,
                 cancellationToken).ConfigureAwait(false);
 
         return new ProfilePlaceInfo()
@@ -41,64 +34,49 @@ public class PlaceService(
             Street = basicPlaceInfo.Street,
             TimezoneInfo = new TimezoneInfo
             {
-                DisplayName = locationIQTimezone.LocationIQTimezone.ShortName,
-                Name = locationIQTimezone.LocationIQTimezone.Name,
-                UtcOffsetSeconds = locationIQTimezone.LocationIQTimezone.OffsetSeconds
+                DisplayName = timezone.ShortName,
+                Name = timezone.Name,
+                UtcOffsetSeconds = timezone.UtcOffsetSeconds
             }
         };
     }
 
     public async Task<List<BasicPlaceInfo>> SearchPlacesAsync(string searchTerm, string language, CancellationToken cancellationToken)
     {
-        try
-        {
-            List<LocationIQPlace> places = await locationIQApiService.GetPlacesAsync(
-                    language,
-                    searchTerm,
-                    _apiKey,
-                    cancellationToken).ConfigureAwait(false);
+        List<PlaceApiPlaceDTO> places = await placeApiService.SearchPlacesAsync(
+                searchTerm,
+                language,
+                cancellationToken).ConfigureAwait(false);
 
-            return [.. places.Select(x => GetlocationIQPlace(x, language)).Where(x => !string.IsNullOrWhiteSpace(x.City) && !string.IsNullOrWhiteSpace(x.Country))];
-        }
-        catch (ExternalServiceException ex) when (ex.Failure == EExternalServiceFailure.NotFound)
-        {
-            return [];
-        }
+        return [.. places.Select(ToBasicPlaceInfo)];
     }
 
     public async Task<BasicPlaceInfo> GetPlaceBasedOnPlace(BasicPlaceInfo inputPlace, string language, CancellationToken cancellationToken)
     {
-        LocationIQPlace place = await locationIQApiService.GetSpecificPlaceAsync(
-                language,
+        PlaceApiPlaceDTO place = await placeApiService.GetSpecificPlaceAsync(
                 inputPlace.Latitude,
                 inputPlace.Longitude,
                 inputPlace.ExternalID,
-                _apiKey,
+                language,
                 cancellationToken).ConfigureAwait(false);
 
-        return GetlocationIQPlace(place, language);
+        return ToBasicPlaceInfo(place);
     }
 
-    /// <summary>
-    /// LocationIQ leaves out every address part it does not have, e.g. the district, post code and
-    /// street when a whole city ("Wiesbaden") is selected. Those parts are stored as empty texts because
-    /// the database columns do not allow NULL. Country and city stay as they are: places without them are
-    /// filtered out of the search, and the providers fall back from a missing city to the state.
-    /// </summary>
-    private static BasicPlaceInfo GetlocationIQPlace(LocationIQPlace locationIQPlace, string languageCode)
+    private static BasicPlaceInfo ToBasicPlaceInfo(PlaceApiPlaceDTO place)
     {
         return new BasicPlaceInfo
         {
-            ExternalID = locationIQPlace.OsmID,
-            Longitude = decimal.Parse(locationIQPlace.Longitude, CultureInfo.InvariantCulture),
-            Latitude = decimal.Parse(locationIQPlace.Latitude, CultureInfo.InvariantCulture),
-            InfoLanguageCode = languageCode,
-            Country = locationIQPlace.Address.Country,
-            State = locationIQPlace.Address.State,
-            City = locationIQPlace.Address.City,
-            CityDistrict = locationIQPlace.Address.Suburb ?? locationIQPlace.Address.Neighbourhood ?? string.Empty,
-            PostCode = locationIQPlace.Address.Postcode ?? string.Empty,
-            Street = $"{locationIQPlace.Address.Road} {locationIQPlace.Address.HouseNumber}".Trim()
+            ExternalID = place.ExternalID,
+            Longitude = decimal.Parse(place.Longitude, CultureInfo.InvariantCulture),
+            Latitude = decimal.Parse(place.Latitude, CultureInfo.InvariantCulture),
+            InfoLanguageCode = place.LanguageCode,
+            Country = place.Country!,
+            State = place.State,
+            City = place.City!,
+            CityDistrict = place.CityDistrict,
+            PostCode = place.PostCode,
+            Street = place.Street
         };
     }
 }

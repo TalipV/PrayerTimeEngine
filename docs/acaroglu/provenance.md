@@ -155,7 +155,7 @@ altitudes) and D-024 (setting, default, fallback).
 | r_max = highest point within the border; r_top = lowest point within d_hor; r_loc = r_max − r_top | DISS | PDF 162, 170, 173 |
 | d_hor = 3.83 km·√r_loc, repeated until r_loc no longer changes | DISS | Eq. 4.77, PDF 170; procedure PDF 173 |
 | Outline from OpenStreetMap, elevations from Open-Meteo | TALIP | D-004 |
-| Outline through LocationIQ instead of nominatim.openstreetmap.org | CLAUDE, accepted by TALIP | D-015, D-018 |
+| Outline through LocationIQ instead of nominatim.openstreetmap.org (since 2026-12-19 through the app's place API, same LocationIQ call) | CLAUDE, accepted by TALIP | D-015, D-018 |
 | Sampling grids (18 × 18, refinements, 20 × 20 for the horizon) | CLAUDE | D-016 |
 | Heights automatic, to be shown and editable | TALIP | D-010; editor not built, Q-17 |
 | The dissertation determines heights semi-automatically, by hand from satellite images | DISS | PDF 174-175 |

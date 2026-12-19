@@ -1,7 +1,7 @@
 name: Live API tests
 
 # The live-API tests hit real external services (Fazilet, Semerkand, Muwaqqit, Waqti, Mawaqit,
-# MyMosq, LocationIQ), so they are non-deterministic and must NOT gate pushes or the APK
+# MyMosq, and LocationIQ through the app's place API), so they are non-deterministic and must NOT gate pushes or the APK
 # release. They run on a schedule (and on demand) to surface outages and breaking
 # changes on the provider side, decoupled from feature work.
 on:
@@ -24,6 +24,9 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
+      # address of the app's backend (Server/Api); repository variable. Without it the tests
+      # of the place look ups return without checking anything
+      BACKEND_BASE_URL: ${{ vars.BACKEND_BASE_URL }}
 
     steps:
       - uses: actions/checkout@v7

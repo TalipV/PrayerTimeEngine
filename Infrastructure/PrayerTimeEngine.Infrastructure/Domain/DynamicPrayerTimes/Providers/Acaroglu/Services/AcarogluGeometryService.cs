@@ -5,14 +5,15 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfa
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Models;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ.DTOs;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 
 namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 
 /// <summary>
 /// Outline of the city from OpenStreetMap (through LocationIQ, which runs the Nominatim software the
-/// dissertation uses) and elevations from the Open-Meteo elevation API (Copernicus DEM).
+/// dissertation uses; the app asks its own place API in Server/Api, which asks LocationIQ) and
+/// elevations from the Open-Meteo elevation API (Copernicus DEM).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,9 +29,8 @@ namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Ser
 /// </para>
 /// </remarks>
 public class AcarogluGeometryService(
-        ILocationIQApiService locationIQApiService,
+        IPlaceApiService placeApiService,
         IOpenMeteoApiClient openMeteoApiClient,
-        string locationIQApiKey,
         ILogger<AcarogluGeometryService> logger
     ) : IAcarogluGeometryService
 {
@@ -82,8 +82,8 @@ public class AcarogluGeometryService(
     {
         try
         {
-            LocationIQOutlineResponseDTO response = await locationIQApiService
-                .GetCityOutlineAsync(place.Latitude, place.Longitude, locationIQApiKey, cancellationToken)
+            PlaceApiCityOutlineDTO response = await placeApiService
+                .GetCityOutlineAsync(place.Latitude, place.Longitude, cancellationToken)
                 .ConfigureAwait(false);
 
             List<List<Coordinate>> polygons = ReadPolygons(response.GeoJson);

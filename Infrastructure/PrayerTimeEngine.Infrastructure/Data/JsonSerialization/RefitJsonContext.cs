@@ -5,7 +5,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.D
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models.DTOs;
-using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ.DTOs;
+using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 
 namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 
@@ -32,11 +32,11 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 // Waqti
 [JsonSerializable(typeof(WaqtiMonthPrayerTimesRequestDTO))]
 [JsonSerializable(typeof(List<WaqtiDailyPrayerTimesResponseDTO>))]
-// LocationIQ
-[JsonSerializable(typeof(LocationIQTimezoneResponseDTO))]
-[JsonSerializable(typeof(List<LocationIQPlace>))]
-[JsonSerializable(typeof(LocationIQPlace))]
-[JsonSerializable(typeof(LocationIQOutlineResponseDTO))]
+// place API (Server/Api)
+[JsonSerializable(typeof(PlaceApiTimezoneDTO))]
+[JsonSerializable(typeof(List<PlaceApiPlaceDTO>))]
+[JsonSerializable(typeof(PlaceApiPlaceDTO))]
+[JsonSerializable(typeof(PlaceApiCityOutlineDTO))]
 // Open-Meteo
 [JsonSerializable(typeof(OpenMeteoElevationResponseDTO))]
 internal sealed partial class RefitJsonContext : JsonSerializerContext;
