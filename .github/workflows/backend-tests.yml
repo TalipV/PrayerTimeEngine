@@ -1,0 +1,47 @@
+name: Backend tests
+
+# Type check and unit tests of the app's backend (Cloudflare Worker in Server/Api).
+# Deploying stays manual (npm run deploy in Server/Api); this workflow never touches Cloudflare.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Server/Api/**'
+      # the Worker tests read the LocationIQ answers the C# tests use as well
+      - 'tests/PrayerTimeEngine.Core.Tests.Common/TestData/LocationIQTestData/**'
+      - '.github/workflows/backend-tests.yml'
+  pull_request:
+    paths:
+      - 'Server/Api/**'
+      - 'tests/PrayerTimeEngine.Core.Tests.Common/TestData/LocationIQTestData/**'
+      - '.github/workflows/backend-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Server/Api
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Server/Api/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
