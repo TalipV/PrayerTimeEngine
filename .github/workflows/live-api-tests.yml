@@ -1,8 +1,8 @@
 name: Live API tests
 
 # The live-API tests hit real external services (Fazilet, Semerkand, Muwaqqit, Waqti, Mawaqit,
-# MyMosq, and LocationIQ through the app's place API), so they are non-deterministic and must NOT gate pushes or the APK
-# release. They run on a schedule (and on demand) to surface outages and breaking
+# MyMosq, LocationIQ directly and through the app's backend), so they are non-deterministic and
+# must NOT gate pushes or the APK release. They run on a schedule (and on demand) to surface outages and breaking
 # changes on the provider side, decoupled from feature work.
 on:
   schedule:
@@ -60,4 +60,47 @@ jobs:
         with:
           name: live-test-results-${{ github.sha }}
           path: TestResults/*.trx
+          retention-days: 30
+
+  # LocationIQ called directly by the backend's code (Server/Api), the same way the deployed Worker
+  # calls it. Separate job, so a failure here names the API. Without the repository secret
+  # LOCATIONIQ_API_KEY the tests are reported as skipped.
+  backend-live-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Server/Api
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Server/Api/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run live API tests
+        env:
+          LOCATIONIQ_API_KEY: ${{ secrets.LOCATIONIQ_API_KEY }}
+        run: npm run test:live -- --reporter=default --reporter=junit --outputFile.junit=TestResults/backend-live.xml
+
+      - name: Test report
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: Backend live API tests
+          path: Server/Api/TestResults/backend-live.xml
+          reporter: java-junit
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-live-test-results-${{ github.sha }}
+          path: Server/Api/TestResults/backend-live.xml
           retention-days: 30

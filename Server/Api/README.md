@@ -55,10 +55,20 @@ npm run deploy
 Put it into `AppConfig.BACKEND_BASE_URL` (MAUI project) and into the repository variable
 `BACKEND_BASE_URL` for the nightly live tests.
 
+## Tests
+
+- `npm test`: unit tests with recorded LocationIQ answers. GitHub Actions runs them with the type
+  check on every push that touches the Worker (`backend-tests.yml`).
+- `npm run test:live`: smoke tests against the real LocationIQ API (search, reverse look up, time
+  zone, city outline). They run twice a day in `live-api-tests.yml` (job `backend-live-tests`) with
+  the repository secret `LOCATIONIQ_API_KEY`, next to the C# live tests that reach LocationIQ
+  through the deployed Worker.
+
 ## Develop
 
 ```
 npm test          # unit tests (vitest), use the LocationIQ answers in tests/.../LocationIQTestData
+npm run test:live # calls the real LocationIQ API; needs LOCATIONIQ_API_KEY, skipped without it
 npm run typecheck
 npm run dev       # local Worker; put LOCATIONIQ_API_KEY=... into .dev.vars (not committed)
 ```

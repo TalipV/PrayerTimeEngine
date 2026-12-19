@@ -8,7 +8,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run --exclude \"test/live/**\"",
+    "test:live": "vitest run test/live"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261129.1",
