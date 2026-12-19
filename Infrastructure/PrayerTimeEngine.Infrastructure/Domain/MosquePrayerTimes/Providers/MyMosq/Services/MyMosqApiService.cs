@@ -1,5 +1,5 @@
+using System.Buffers;
 using System.Net.WebSockets;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -35,63 +35,102 @@ public partial class MyMosqApiService(
         }
         """;
 
-    private const string PAYLOAD_END_FOR_VALID_INPUT = "}}}}}";
-    private const string PAYLOAD_END_FOR_INVALID_INPUT = "\"d\":null}}}";
+    private static ReadOnlySpan<byte> PayloadEndForValidInput => "}}}}}"u8;
+    private static ReadOnlySpan<byte> PayloadEndForInvalidInput => "\"d\":null}}}"u8;
+
+    /// <summary>Size of the receive buffer; a message longer than this arrives in several parts.</summary>
+    private const int RECEIVE_BUFFER_SIZE = 16 * 1024;
 
     private const int CONNECT_MAX_ATTEMPTS = 3;
     private static readonly TimeSpan s_connectRetryBaseDelay = TimeSpan.FromMilliseconds(250);
 
     public async Task<List<MyMosqPrayerTimesDTO>> GetPrayerTimesAsync(LocalDate date, string externalID, CancellationToken cancellationToken)
     {
-        List<string> responseMessages = await ReadResponseMessages(externalID, cancellationToken)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<byte[]> responseMessages = await ReadResponseMessagesAsync(externalID, cancellationToken).ConfigureAwait(false);
 
         if (!AreResponseMessagesValid(responseMessages))
         {
             throw new InvalidOperationException($"The externalID '{externalID}' led to an invalid response without prayer time data.");
         }
 
-        // the first two messages don't contain our prayer time infos
-        string finaleMessage = string.Join(string.Empty, responseMessages.Skip(2));
+        // The first two messages don't contain our prayer time infos; the rest are the parts of one JSON
+        // document. They are read as one sequence of UTF-8 bytes, without joining them into a string:
+        // a character split between two parts stays whole, and the year of times (~100 KB) is not copied.
+        using var payload = JsonDocument.Parse(ToSequence(responseMessages.Skip(2)));
 
-        finaleMessage = JsonDocument.Parse(finaleMessage).RootElement.GetProperty("d").GetProperty("b").GetProperty("d").ToString();
+        // "d": { "b": { "d": { "20240101": { "Asr": ..., "Date": "01.01.2024", ... }, ... } } }
+        if (!payload.RootElement.TryGetProperty("d", out JsonElement data)
+            || !data.TryGetProperty("b", out JsonElement body)
+            || !body.TryGetProperty("d", out JsonElement days)
+            || days.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException($"The externalID '{externalID}' led to a response without deserializable prayer time data.");
+        }
 
-        finaleMessage = DateKeyNameRemovalRegex().Replace(finaleMessage, replacement: "{") // replace things like '"20251203":{' with '{'
-            .Replace(
-                oldValue: "{{\"Asr\"",
-                newValue: "{\"prayerTimes\":[{\"Asr\"")
-            .Replace("}}", "}]}");
-
-        List<MyMosqPrayerTimesDTO> prayerTimes =
-            JsonSerializer.Deserialize<MyMosqResponseDTO>(json: finaleMessage)?.PrayerTimes
-            ?? throw new InvalidOperationException($"The externalID '{externalID}' led to a response without deserializable prayer time data.");
+        List<MyMosqPrayerTimesDTO> prayerTimes = [];
+        foreach (JsonProperty day in days.EnumerateObject())
+        {
+            prayerTimes.Add(day.Value.Deserialize<MyMosqPrayerTimesDTO>()
+                ?? throw new InvalidOperationException($"The externalID '{externalID}' led to a day without deserializable prayer time data."));
+        }
 
         FixPrayerTimes(prayerTimes);
         return prayerTimes;
+    }
+
+    /// <summary>The parts as one sequence for the JSON reader, without copying them together.</summary>
+    private static ReadOnlySequence<byte> ToSequence(IEnumerable<byte[]> parts)
+    {
+        BufferSegment? first = null;
+        BufferSegment? last = null;
+
+        foreach (byte[] part in parts)
+        {
+            if (part.Length == 0)
+            {
+                continue;
+            }
+
+            last = last is null ? first = new BufferSegment(part, runningIndex: 0) : last.Append(part);
+        }
+
+        return first is null
+            ? ReadOnlySequence<byte>.Empty
+            : new ReadOnlySequence<byte>(first, 0, last!, last!.Memory.Length);
+    }
+
+    private sealed class BufferSegment : ReadOnlySequenceSegment<byte>
+    {
+        public BufferSegment(ReadOnlyMemory<byte> memory, long runningIndex)
+        {
+            Memory = memory;
+            RunningIndex = runningIndex;
+        }
+
+        public BufferSegment Append(ReadOnlyMemory<byte> memory)
+        {
+            var next = new BufferSegment(memory, RunningIndex + Memory.Length);
+            Next = next;
+            return next;
+        }
     }
 
     public async Task<bool> ValidateData(
         string externalID,
         CancellationToken cancellationToken)
     {
-        List<string> responseMessages = await ReadResponseMessages(externalID, cancellationToken).ToListAsync(cancellationToken);
+        List<byte[]> responseMessages = await ReadResponseMessagesAsync(externalID, cancellationToken).ConfigureAwait(false);
         return AreResponseMessagesValid(responseMessages);
     }
 
-    private static bool AreResponseMessagesValid(List<string> responseMessages)
+    private static bool AreResponseMessagesValid(List<byte[]> responseMessages)
     {
         // invalid pages send normal responses but don't contain any time data
-        if (responseMessages.Count == 2 && responseMessages[1].EndsWith(PAYLOAD_END_FOR_INVALID_INPUT))
-        {
-            return false;
-        }
-
-        return true;
+        return !(responseMessages.Count == 2 && responseMessages[1].AsSpan().EndsWith(PayloadEndForInvalidInput));
     }
 
-    private async IAsyncEnumerable<string> ReadResponseMessages(
-        string externalID,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>The complete messages of the answer as UTF-8 bytes, each one put together from its parts.</summary>
+    private async Task<List<byte[]>> ReadResponseMessagesAsync(string externalID, CancellationToken cancellationToken)
     {
         string initialMessage = s_initiaL_MESSAGE_TEMPLATE.Replace(EXTERNAL_ID_PLACEHOLDER_KEY, externalID);
         string baseUrl = await GetCorrectWebSocketURLAsync(initialMessage, cancellationToken);
@@ -102,29 +141,42 @@ public partial class MyMosqApiService(
         var arraySegment = new ArraySegment<byte>(bytesToSend);
         await webSocketClient.SendAsync(arraySegment, WebSocketMessageType.Text, true, cancellationToken);
 
-        byte[] buffer = new byte[1024];
+        List<byte[]> messages = [];
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(RECEIVE_BUFFER_SIZE);
+        var message = new ArrayBufferWriter<byte>();
 
-        while (webSocketClient.State == WebSocketState.Open)
+        try
         {
-            WebSocketReceiveResult result;
-            string lastReadMessageSection;
-
-            do
+            while (webSocketClient.State == WebSocketState.Open)
             {
-                result = await webSocketClient.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
-                lastReadMessageSection = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                yield return lastReadMessageSection;
-            }
-            while (!result.EndOfMessage);
+                WebSocketReceiveResult result;
+                message.ResetWrittenCount();
 
-            // Firebase doesn't close the socket or mark the end, so we check for the known ending to detect full payload.
-            // Without this the next loop would get stuck forever at "ReceiveAsync"
-            if (lastReadMessageSection.EndsWith(PAYLOAD_END_FOR_INVALID_INPUT)
-                || lastReadMessageSection.EndsWith(PAYLOAD_END_FOR_VALID_INPUT))
-            {
-                break;
+                do
+                {
+                    result = await webSocketClient.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
+                    message.Write(buffer.AsSpan(0, result.Count));
+                }
+                while (!result.EndOfMessage);
+
+                byte[] completeMessage = message.WrittenSpan.ToArray();
+                messages.Add(completeMessage);
+
+                // Firebase doesn't close the socket or mark the end, so we check for the known ending to detect full payload.
+                // Without this the next loop would get stuck forever at "ReceiveAsync"
+                if (completeMessage.AsSpan().EndsWith(PayloadEndForInvalidInput)
+                    || completeMessage.AsSpan().EndsWith(PayloadEndForValidInput))
+                {
+                    break;
+                }
             }
         }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+
+        return messages;
     }
 
     private async Task<string> GetCorrectWebSocketURLAsync(string initialMessage, CancellationToken cancellationToken)
@@ -226,7 +278,4 @@ public partial class MyMosqApiService(
             }
         }
     }
-
-    [GeneratedRegex("\"[0-9]{8}\":{")]
-    private static partial Regex DateKeyNameRemovalRegex();
 }

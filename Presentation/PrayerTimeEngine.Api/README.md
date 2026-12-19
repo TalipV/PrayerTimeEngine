@@ -13,7 +13,7 @@ Place look ups, with the same routes, parameters and JSON as the Cloudflare Work
 | `GET /v1/places/search?q=&lang=` | places (only with city and country) | 7 days |
 | `GET /v1/places/reverse?lat=&lon=&osmId=&lang=` | one place | 30 days |
 | `GET /v1/timezone?lat=&lon=` | `{ name, shortName, utcOffsetSeconds }` | 6 hours |
-| `GET /v1/city-outline?lat=&lon=` | `{ displayName, geoJson }` | 30 days |
+| `GET /v1/city-outline?lat=&lon=` | `{ displayName, geoJson }` | not cached (large, asked once per place) |
 
 Prayer times (stateless: the caller sends place and settings, no profiles):
 
@@ -113,8 +113,9 @@ api.shafii-madhhab.de {
 Further apps (e.g. a Hayd calculator) get their own service in the compose file and their own
 block in the Caddyfile.
 
-The project uses workstation GC (`ServerGarbageCollection` false): on a small server it needs far
-less memory than server GC.
+Memory on a small server: workstation GC without background GC and with `ConserveMemory` 5, an
+output cache of at most 16 MB (answers up to 256 KB), and a daily job (`CacheCleanupService`) that
+deletes the providers' cached times older than 3 days from the database, as the app does.
 
 ## Tests
 

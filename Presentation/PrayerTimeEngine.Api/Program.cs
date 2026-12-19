@@ -25,15 +25,20 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.C
 builder.Services.AddExceptionHandler<ExternalServiceExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// cache times as in the Worker: places and borders hardly change, the UTC offset changes with summer time
+// cache times as in the Worker: places hardly change, the UTC offset changes with summer time. The
+// cache stays small on purpose (memory of a small server); city outlines are not cached at all: they
+// are large, and the app asks for the outline of a place only once and stores what it needs of it.
 builder.Services.AddOutputCache(options =>
 {
-    options.SizeLimit = 64 * 1024 * 1024;
+    options.SizeLimit = 16 * 1024 * 1024;
+    options.MaximumBodySize = 256 * 1024;
     options.AddPolicy(PlaceEndpoints.SearchCachePolicy, policy => policy.Expire(TimeSpan.FromDays(7)).SetVaryByQuery("q", "lang"));
     options.AddPolicy(PlaceEndpoints.ReverseCachePolicy, policy => policy.Expire(TimeSpan.FromDays(30)).SetVaryByQuery("lat", "lon", "osmId", "lang"));
     options.AddPolicy(PlaceEndpoints.TimezoneCachePolicy, policy => policy.Expire(TimeSpan.FromHours(6)).SetVaryByQuery("lat", "lon"));
-    options.AddPolicy(PlaceEndpoints.CityOutlineCachePolicy, policy => policy.Expire(TimeSpan.FromDays(30)).SetVaryByQuery("lat", "lon"));
 });
+
+// the providers' cached times in the database are deleted after a few days, as in the app
+builder.Services.AddHostedService<CacheCleanupService>();
 
 // requests per client IP and minute, like the Worker's rate limit
 builder.Services.AddRateLimiter(options =>

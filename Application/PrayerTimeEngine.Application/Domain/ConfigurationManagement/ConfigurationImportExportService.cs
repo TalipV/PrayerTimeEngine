@@ -4,34 +4,29 @@ using PrayerTimeEngine.Core.Domain.ProfileManagement.Interfaces;
 
 namespace PrayerTimeEngine.Core.Domain.ConfigurationManagement;
 
-public class ConfigurationImportExportService : IConfigurationImportExportService
+public class ConfigurationImportExportService(IProfileRepository profileRepository) : IConfigurationImportExportService
 {
-    private readonly IProfileRepository _profileRepository;
-    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly IProfileRepository _profileRepository = profileRepository;
 
-    public ConfigurationImportExportService(IProfileRepository profileRepository)
+    /// <summary>Shared: the options cache the type metadata, which would be built again per instance.</summary>
+    private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
-        _profileRepository = profileRepository;
-
-        _jsonOptions = new JsonSerializerOptions
-        {
-            WriteIndented = true
-        };
-    }
+        WriteIndented = true
+    };
 
     public string SerializeConfiguration(Configuration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration, nameof(configuration));
 
         var configDTO = ConfigurationMapper.ToConfigurationDTO(configuration);
-        return JsonSerializer.Serialize(configDTO, _jsonOptions);
+        return JsonSerializer.Serialize(configDTO, s_jsonOptions);
     }
 
     public async Task<Configuration> Import(string content, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(content, nameof(content));
 
-        ConfigurationDTO configDTO = JsonSerializer.Deserialize<ConfigurationDTO>(content, _jsonOptions);
+        ConfigurationDTO configDTO = JsonSerializer.Deserialize<ConfigurationDTO>(content, s_jsonOptions);
         var configuration = ConfigurationMapper.ToConfiguration(configDTO);
 
         await _profileRepository.SaveProfiles(configuration.Profiles, cancellationToken).ConfigureAwait(false);

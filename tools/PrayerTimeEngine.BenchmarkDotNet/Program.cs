@@ -9,6 +9,7 @@ Type[] types =
         typeof(WaqtiDynamicPrayerTimeProviderBenchmark),
         typeof(MawaqitMosquePrayerTimeProviderBenchmark),
         typeof(MyMosqMosquePrayerTimeProviderBenchmark),
+        typeof(MosqueApiServiceParsingBenchmark),
     ];
 
 BenchmarkSwitcher.FromTypes(types).Run(args);

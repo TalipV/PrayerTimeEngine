@@ -9,8 +9,10 @@
   <PropertyGroup>
     <RootNamespace>PrayerTimeEngine.Api</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- workstation GC: far less memory on a small server than server GC (see README.md) -->
+    <!-- workstation GC: far less memory on a small server than server GC (see README.md); no background
+         GC thread, and the GC compacts more eagerly to give memory back (ConserveMemory below) -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <UserSecretsId>prayertimeengine-api</UserSecretsId>
   </PropertyGroup>
 
@@ -18,6 +20,10 @@
     <ProjectReference Include="..\..\Domain\PrayerTimeEngine.Domain\PrayerTimeEngine.Domain.csproj" />
     <ProjectReference Include="..\..\Application\PrayerTimeEngine.Application\PrayerTimeEngine.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\PrayerTimeEngine.Infrastructure\PrayerTimeEngine.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
 
   <ItemGroup>

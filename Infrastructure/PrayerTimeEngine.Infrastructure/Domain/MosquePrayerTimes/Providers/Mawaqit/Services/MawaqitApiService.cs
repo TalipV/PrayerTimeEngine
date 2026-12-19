@@ -25,31 +25,26 @@ public partial class MawaqitApiService(
 
     public async Task<MawaqitResponseDTO> GetPrayerTimesAsync(string externalID, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(externalID), cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(externalID), cancellationToken).ConfigureAwait(false);
 
         if (!response.IsSuccessStatusCode)
         {
             throw ExternalServiceErrors.FromResponse(SERVICE_NAME, response, throttle: null);
         }
 
-        string pageContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        var doc = new HtmlDocument();
-        doc.LoadHtml(pageContent);
+        string pageContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
-        // the declaration keyword changes over time (Mawaqit switched from "var" to "let" in October 2026)
-        HtmlNode scriptNode = doc.DocumentNode.SelectSingleNode("//script[contains(text(), 'confData = ')]")
-            ?? throw new ExternalServiceException(SERVICE_NAME, EExternalServiceFailure.InvalidResponse, details: $"no prayer time data (confData) on the page of {externalID}");
-
-        // fix
-        Match match =
-            confDataExtractionRegex().Match(input: scriptNode.InnerText);
+        // Only the "confData" declaration of one script is needed, so the page is searched as text
+        // instead of being parsed into an HTML tree (several MB for a page of a few hundred KB).
+        // The declaration keyword changes over time (Mawaqit switched from "var" to "let" in October 2026).
+        Match match = confDataExtractionRegex().Match(pageContent);
 
         if (!match.Success)
         {
-            throw new ExternalServiceException(SERVICE_NAME, EExternalServiceFailure.InvalidResponse, details: $"prayer time data (confData) of {externalID} not readable");
+            throw new ExternalServiceException(SERVICE_NAME, EExternalServiceFailure.InvalidResponse, details: $"no readable prayer time data (confData) on the page of {externalID}");
         }
 
-        return JsonSerializer.Deserialize<MawaqitResponseDTO>(match.Groups[1].Value);
+        return JsonSerializer.Deserialize<MawaqitResponseDTO>(match.Groups[1].ValueSpan);
     }
 
     private const string SERVICE_NAME = "Mawaqit";
@@ -72,13 +67,13 @@ public partial class MawaqitApiService(
 
     public async Task<bool> ValidateData(string externalID, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await GetPageAsync(externalID, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await GetPageAsync(externalID, cancellationToken).ConfigureAwait(false);
         return response.StatusCode != System.Net.HttpStatusCode.NotFound;
     }
 
     public async Task<MosqueIdentity?> GetMosqueIdentityAsync(string externalID, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await GetPageAsync(externalID, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await GetPageAsync(externalID, cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -90,21 +85,21 @@ public partial class MawaqitApiService(
             throw ExternalServiceErrors.FromResponse(SERVICE_NAME, response, throttle: null);
         }
 
-        string pageContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        string pageContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var doc = new HtmlDocument();
         doc.LoadHtml(pageContent);
 
         // the slug comes from the canonical link of the regular page; the name from the page data,
         // which only the mobile view still contains readably
         string slug = GetSlug(doc, externalID);
-        string? name = GetMosqueName(doc) ?? await GetMosqueNameFromMobilePageAsync(slug, cancellationToken).ConfigureAwait(false);
+        string? name = GetMosqueName(pageContent) ?? await GetMosqueNameFromMobilePageAsync(slug, cancellationToken).ConfigureAwait(false);
 
         return new MosqueIdentity(slug, name);
     }
 
     private async Task<string?> GetMosqueNameFromMobilePageAsync(string slug, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(slug), cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await GetPageAsync(GetMobilePagePath(slug), cancellationToken).ConfigureAwait(false);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -112,9 +107,7 @@ public partial class MawaqitApiService(
             return null;
         }
 
-        var doc = new HtmlDocument();
-        doc.LoadHtml(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
-        return GetMosqueName(doc);
+        return GetMosqueName(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private static string GetSlug(HtmlDocument doc, string externalID)
@@ -146,15 +139,9 @@ public partial class MawaqitApiService(
     /// The mosque's name from the page data (<c>confData.name</c>, e.g. "As-Sunnah Moschee Frechen - Frechen"),
     /// which is the same in every language of the page; <c>null</c> when the page does not contain it.
     /// </summary>
-    private static string? GetMosqueName(HtmlDocument doc)
+    private static string? GetMosqueName(string pageContent)
     {
-        HtmlNode? scriptNode = doc.DocumentNode.SelectSingleNode("//script[contains(text(), 'confData = ')]");
-        if (scriptNode is null)
-        {
-            return null;
-        }
-
-        Match match = confDataExtractionRegex().Match(scriptNode.InnerText);
+        Match match = confDataExtractionRegex().Match(pageContent);
         if (!match.Success)
         {
             return null;

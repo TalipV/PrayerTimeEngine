@@ -15,7 +15,6 @@ public static partial class PlaceEndpoints
     public const string SearchCachePolicy = "places-search";
     public const string ReverseCachePolicy = "places-reverse";
     public const string TimezoneCachePolicy = "timezone";
-    public const string CityOutlineCachePolicy = "city-outline";
 
     private const int MaxSearchTermLength = 200;
 
@@ -35,8 +34,7 @@ public static partial class PlaceEndpoints
             .CacheOutput(TimezoneCachePolicy);
 
         app.MapGet("/v1/city-outline", async (string? lat, string? lon, IPlaceApiService placeApi, CancellationToken cancellationToken) =>
-            Results.Ok(await placeApi.GetCityOutlineAsync(ReadCoordinate(lat, "lat"), ReadCoordinate(lon, "lon"), cancellationToken).ConfigureAwait(false)))
-            .CacheOutput(CityOutlineCachePolicy);
+            Results.Ok(await placeApi.GetCityOutlineAsync(ReadCoordinate(lat, "lat"), ReadCoordinate(lon, "lon"), cancellationToken).ConfigureAwait(false)));
     }
 
     /// <summary>Trimmed, inner spaces collapsed and lower case, as in the Worker.</summary>
