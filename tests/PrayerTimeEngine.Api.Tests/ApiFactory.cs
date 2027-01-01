@@ -57,6 +57,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
+    public string NotesPath => Path.ChangeExtension(_databasePath, ".notes.txt");
+
     public ApiTokenStore Tokens => Services.GetRequiredService<ApiTokenStore>();
 
     /// <summary>A client with a valid token.</summary>
@@ -73,5 +75,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         File.Delete(_databasePath);
         File.Delete(Path.ChangeExtension(_databasePath, ".tokens.json"));
+        File.Delete(NotesPath);
     }
 }
