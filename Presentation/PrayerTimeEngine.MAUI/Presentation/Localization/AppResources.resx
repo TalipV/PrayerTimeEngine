@@ -269,14 +269,24 @@
   <data name="Menu_ImportConfiguration" xml:space="preserve">
     <value>Konfiguration importieren</value>
   </data>
-  <data name="Menu_CopyHomeAssistant" xml:space="preserve">
-    <value>Für Home Assistant kopieren</value>
+  <data name="Menu_CopyApiRequest" xml:space="preserve">
+    <value>API-Anfrage kopieren</value>
   </data>
-  <data name="Menu_HomeAssistantCopied" xml:space="preserve">
-    <value>Die Konfiguration für dieses Profil ist kopiert. Füge sie in Home Assistant in die Datei configuration.yaml ein und ersetze {0} durch ein Token.
+  <data name="Menu_ApiRequestCopied" xml:space="preserve">
+    <value>API-Anfrage kopiert</value>
+  </data>
+  <data name="Menu_ApiRequestText" xml:space="preserve">
+    <value>Gebetszeiten für das Profil „{0}“ abrufen
 
-Sie enthält den Ort des Profils. Wenn du hier etwas änderst, kopiere sie neu.</value>
-    <comment>{0}: the placeholder in the copied text</comment>
+POST {1}
+Content-Type: application/json
+
+{2}
+
+Den JSON-Text oben unverändert mitschicken, er enthält Ort und Einstellungen. Ohne weitere Angabe gilt der heutige Tag, für einen anderen zusätzlich "date": "JJJJ-MM-TT" angeben.
+
+Die Antwort ist JSON. "times" enthält die Zeiten des Tages, z. B. "FajrStart": "2027-01-02T06:17:00+01:00" (Start = Beginn, End = Ende). Zeiten der Nacht können schon am nächsten Tag liegen. "errors" nennt Quellen, die gerade nicht antworten, ihre Zeiten fehlen dann.</value>
+    <comment>The copied text, for a person or an AI that sets up another program. {0}: profile, {1}: address, {2}: JSON</comment>
   </data>
   <data name="Menu_SectionTechnical" xml:space="preserve">
     <value>Technisches</value>

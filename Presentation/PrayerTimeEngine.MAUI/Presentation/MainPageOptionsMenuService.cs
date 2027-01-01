@@ -28,7 +28,7 @@ internal class MainPageOptionsMenuService(
         ISystemInfoService systemInfoService,
         IMosqueShareTarget mosqueShareTarget,
         IAcarogluAccessService acarogluAccessService,
-        IHomeAssistantExporter homeAssistantExporter,
+        IProfileRequestExporter profileRequestExporter,
         ILogger<MainPageOptionsMenuService> logger
     )
 {
@@ -46,7 +46,7 @@ internal class MainPageOptionsMenuService(
         GoldPrices,
         ExportConfiguration,
         ImportConfiguration,
-        CopyHomeAssistantConfiguration,
+        CopyApiRequest,
         ShowLogs,
         ShowDatabaseTables,
         SaveDatabaseFile,
@@ -134,7 +134,7 @@ internal class MainPageOptionsMenuService(
 
         if (viewModel.CurrentProfile is DynamicProfile)
         {
-            configurationItems.Add(new(nameof(EOptionsMenuAction.CopyHomeAssistantConfiguration), AppResources.Menu_CopyHomeAssistant));
+            configurationItems.Add(new(nameof(EOptionsMenuAction.CopyApiRequest), AppResources.Menu_CopyApiRequest));
         }
 
         sections.Add(new(AppResources.Menu_SectionConfiguration, configurationItems));
@@ -211,7 +211,7 @@ internal class MainPageOptionsMenuService(
         }
     }
 
-    private async Task CopyHomeAssistantConfiguration()
+    private async Task CopyApiRequest()
     {
         if (viewModel.CurrentProfile is not DynamicProfile { PlaceInfo: not null } profile)
         {
@@ -219,11 +219,9 @@ internal class MainPageOptionsMenuService(
             return;
         }
 
-        await Clipboard.Default.SetTextAsync(homeAssistantExporter.CreateConfiguration(profile, LocalizedNames.GetFullTimeTypeName));
-        await page.DisplayAlertAsync(
-            AppResources.Menu_CopyHomeAssistant,
-            string.Format(AppResources.Menu_HomeAssistantCopied, IHomeAssistantExporter.TokenPlaceholder),
-            AppResources.Common_Ok);
+        (Uri address, string body) = profileRequestExporter.CreateRequest(profile);
+        await Clipboard.Default.SetTextAsync(string.Format(AppResources.Menu_ApiRequestText, profile.Name, address, body));
+        toastMessageService.Show(AppResources.Menu_ApiRequestCopied);
     }
 
     public async Task OpenOptionsMenu()
@@ -328,8 +326,8 @@ internal class MainPageOptionsMenuService(
                     await ImportConfiguration(cancellationToken);
                     break;
 
-                case EOptionsMenuAction.CopyHomeAssistantConfiguration:
-                    await CopyHomeAssistantConfiguration();
+                case EOptionsMenuAction.CopyApiRequest:
+                    await CopyApiRequest();
                     break;
 
                 case EOptionsMenuAction.ShowLogs:

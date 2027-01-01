@@ -20,8 +20,8 @@ public sealed record DynamicPrayerTimesRequest(
     string? Timezone = null);
 
 /// <summary>
-/// All times of a profile of the app in one request, for other programs such as Home Assistant. The app
-/// creates this body, see <c>HomeAssistantExporter</c>.
+/// All times of a profile of the app in one request, for other programs. The app creates
+/// this body, see <c>ProfileRequestExporter</c>.
 /// </summary>
 /// <param name="Timezone">IANA name.</param>
 /// <param name="LocationData">What each used provider needs to know about the place (answer of <c>/v1/location-data</c>).</param>

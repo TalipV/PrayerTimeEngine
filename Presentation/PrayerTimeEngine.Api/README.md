@@ -58,11 +58,11 @@ Answer: `{ "provider": "Fazilet", "date": "2026-12-20", "timezone": "Europe/Vien
 adjustments are applied; derived times (e.g. `DuhaQuarterOfDay`) come from
 `/v1/prayer-times/derived`.
 
-### Other programs, e.g. Home Assistant
+### Other programs
 
 `POST /v1/prayer-times/profile` returns what the app shows for a profile: times of several providers, minute
-adjustments and derived times. The app creates the request (menu, "Für Home Assistant kopieren": a block for
-`configuration.yaml`, only the token has to be put in), so nobody has to write the body by hand:
+adjustments and derived times. The app creates the request (menu, "API-Anfrage kopieren"), so nobody
+has to write the body by hand:
 
 ```json
 {

@@ -67,17 +67,6 @@ public static class LocalizedNames
         };
     }
 
-    /// <summary>The name of a time with its section, e.g. "Fajr Start", for places where the section is not visible.</summary>
-    public static string GetFullTimeTypeName(ETimeType timeType)
-    {
-        ETimeSection section = Enum.GetValues<ETimeSection>().FirstOrDefault(
-            x => timeType.ToString().StartsWith(x.ToString(), StringComparison.Ordinal), ETimeSection.General);
-
-        return section == ETimeSection.General
-            ? GetTimeTypeName(timeType)
-            : $"{GetSectionName(section)} {GetTimeTypeName(timeType)}";
-    }
-
     /// <summary>
     /// The name of a time within its section, e.g. "Start" for <see cref="ETimeType.FajrStart"/>.
     /// Used where the section is already visible, like the tabs of the settings page.

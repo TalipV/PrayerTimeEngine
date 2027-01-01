@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
@@ -225,15 +224,12 @@ public sealed class AppCompositionTests : IDisposable
         (await Access.HasServerChangedAsync(default)).Should().BeFalse();
     }
 
-    /// <summary>Sends the request in the copied text the way Home Assistant does.</summary>
-    private async Task<HttpResponseMessage> SendAsHomeAssistantAsync(string yaml)
+    /// <summary>Sends the exported request as another program does.</summary>
+    private async Task<HttpResponseMessage> SendAsOtherProgramAsync((Uri Address, string Body) request)
     {
-        using HttpClient client = _server.CreateClient();
-        client.DefaultRequestHeaders.Add("X-App-Key", _server.Tokens.Create(ApiArea.PrayerTimeEngine, "Home Assistant", validUntil: null));
-        string url = Regex.Match(yaml, "resource: (.+)").Groups[1].Value;
-        url.Should().Be(BackendUrl + "v1/prayer-times/profile");
-        string body = Regex.Match(yaml, "payload: '(.+)'").Groups[1].Value.Replace("''", "'", StringComparison.Ordinal);
-        return await client.PostAsync(new Uri(url).AbsolutePath, new StringContent(body, Encoding.UTF8, "application/json"));
+        using HttpClient client = _server.CreateAppClient();
+        request.Address.Should().Be(new Uri(BackendUrl + "v1/prayer-times/profile"));
+        return await client.PostAsync(request.Address.AbsolutePath, new StringContent(request.Body, Encoding.UTF8, "application/json"));
     }
 
     private async Task<DynamicProfile> SaveProfileAsync()
@@ -253,7 +249,7 @@ public sealed class AppCompositionTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeAssistant_CopiedRequest_GetsTheTimesTheAppShows()
+    public async Task ExportedRequest_GetsTheTimesTheAppShows()
     {
         // ARRANGE
         await EnterValidTokenAsync();
@@ -261,8 +257,8 @@ public sealed class AppCompositionTests : IDisposable
         ZonedDateTime today = _app.GetRequiredService<IProfileService>().GetCurrentZonedDateTime(profile);
 
         // ACT
-        string yaml = _app.GetRequiredService<IHomeAssistantExporter>().CreateConfiguration(profile, x => $"It's {x}");
-        HttpResponseMessage response = await SendAsHomeAssistantAsync(yaml);
+        (Uri Address, string Body) request = _app.GetRequiredService<IProfileRequestExporter>().CreateRequest(profile);
+        HttpResponseMessage response = await SendAsOtherProgramAsync(request);
         CalculatePrayerTimesResultVO shown = await _app.GetRequiredService<IDynamicPrayerTimeProviderManager>().CalculatePrayerTimesAsync(profile.ID, today, default);
 
         // ASSERT
@@ -281,27 +277,23 @@ public sealed class AppCompositionTests : IDisposable
         received.Isha.MiddleOfNight.Should().NotBeNull();
         received.Fajr.Ghalas.Should().BeNull("it is hidden in the app");
 
-        // one sensor for each of them, and the token is left to the user
         answer.RootElement.GetProperty("errors").GetArrayLength().Should().Be(0);
-        Regex.Matches(yaml, @"value_json\.times\.(\w+)").Select(x => x.Groups[1].Value)
-            .Should().BeEquivalentTo(answer.RootElement.GetProperty("times").EnumerateObject().Select(x => x.Name));
-        yaml.Should().Contain("name: 'It''s FajrStart'").And.Contain("X-App-Key: YOUR_TOKEN").And.NotContain(Access.LastToken).And.NotContain("\r");
     }
 
     [Fact]
-    public async Task HomeAssistant_ProviderFails_OnlyItsTimesAreMissing()
+    public async Task ExportedRequest_ProviderFails_OnlyItsTimesAreMissing()
     {
         // ARRANGE
         await EnterValidTokenAsync();
         DynamicProfile profile = await SaveProfileAsync();
-        string yaml = _app.GetRequiredService<IHomeAssistantExporter>().CreateConfiguration(profile, x => x.ToString());
+        (Uri Address, string Body) request = _app.GetRequiredService<IProfileRequestExporter>().CreateRequest(profile);
         IDynamicPrayerTimeProvider failing = Substitute.For<IDynamicPrayerTimeProvider>();
         failing.GetUnsupportedTimeTypes().Returns([]);
         failing.GetPrayerTimesAsync(default, default!, default!, default).ThrowsAsyncForAnyArgs(new ExternalServiceException("Fazilet", EExternalServiceFailure.Timeout));
 
         // ACT & ASSERT: one of them
         _server.DynamicProviders!.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(EDynamicPrayerTimeProviderType.Fazilet).Returns(failing);
-        HttpResponseMessage response = await SendAsHomeAssistantAsync(yaml);
+        HttpResponseMessage response = await SendAsOtherProgramAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         answer.RootElement.GetProperty("errors").EnumerateArray().Select(x => x.GetString()).Should().Equal("Fazilet: Timeout");
@@ -310,7 +302,7 @@ public sealed class AppCompositionTests : IDisposable
 
         // all of them
         _server.DynamicProviders!.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(default).ReturnsForAnyArgs(failing);
-        (await SendAsHomeAssistantAsync(yaml)).StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
+        (await SendAsOtherProgramAsync(request)).StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
     }
 
     [Fact]
