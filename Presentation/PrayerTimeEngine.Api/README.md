@@ -95,8 +95,9 @@ released only after the server runs the commit, so an app never meets a server t
 Caddy holds requests back while the API restarts (`lb_try_duration`).
 
 - What is running: `https://api.shafii-madhhab.de/deployed/prayertimeengine`; log: `journalctl -u deploy-prayertimeengine`
-- Installed by hand, so after a change in `deploy/`: script to `/usr/local/bin` (executable), units to
-  `/etc/systemd/system`, then `systemctl daemon-reload && systemctl enable --now deploy-prayertimeengine.timer`
+- `update-caddy` installs the newest Caddy 2 every Monday night.
+- Installed by hand, so after a change in `deploy/`: scripts to `/usr/local/bin` (executable), units to
+  `/etc/systemd/system`, then `systemctl daemon-reload && systemctl enable --now deploy-prayertimeengine.timer update-caddy.timer`
 
 ## Run on a server (Docker + Caddy)
 
