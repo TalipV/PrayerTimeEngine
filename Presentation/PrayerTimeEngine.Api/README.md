@@ -30,8 +30,8 @@ Prayer times (stateless: the caller sends place and settings, no profiles):
 
 Every `/v1` request needs an access token in the header `X-App-Key`. A token opens only its own area
 (`ApiArea`; so far only PrayerTimeEngine), and each area has its own tab on `/admin`. There tokens are created,
-renamed, renewed (new text, the old one stops working at once), given another last valid day (UTC) and
-switched off and on. A token is shown
+renamed, renewed (new text, the old one stops working at once), given another last valid day (UTC),
+switched off and on and deleted. A token is shown
 only once: the file with the tokens (`<database>.tokens.json`, next to the database) holds hashes.
 
 Example body of `/v1/prayer-times/dynamic` (`place` as the place look ups return it, plus the IANA
