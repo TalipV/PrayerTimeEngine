@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using PrayerTimeEngine.Api.Endpoints;
 using PrayerTimeEngine.Api.Hosting;
+using PrayerTimeEngine.Api.Pages.Admin;
 using PrayerTimeEngine.Core.Application;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Data.EntityFramework;
@@ -14,18 +16,36 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<ApiOptions>(builder.Configuration.GetSection(ApiOptions.SectionName));
 ApiOptions apiOptions = builder.Configuration.GetSection(ApiOptions.SectionName).Get<ApiOptions>() ?? new ApiOptions();
 
-// the engine, composed like in the app; only the place look ups go straight to LocationIQ
+// the whole engine: the app only asks this API, the external services are asked from here
 builder.Services.AddApplication();
+builder.Services.AddPrayerTimeProviders();
 builder.Services.AddInfrastructureWithLocationIQ(apiOptions.DatabasePath, ApiOptions.ReadLocationIQApiKey(builder.Configuration));
 builder.Services.AddSingleton<ISystemInfoService, ServerSystemInfoService>();
 builder.Services.AddSingleton<IPreferenceService, InMemoryPreferenceService>();
+
+// access tokens of the API and the admin page that manages them
+builder.Services.AddSingleton(services => new ApiTokenStore(
+    services.GetRequiredService<ISystemInfoService>(), Path.ChangeExtension(apiOptions.DatabasePath, ".tokens.json")));
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/Admin");
+    options.Conventions.AllowAnonymousToPage("/Admin/Login");
+});
+builder.Services.AddAuthorization();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.LoginPath = "/admin/login";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddExceptionHandler<ExternalServiceExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// cache times as in the Worker: places hardly change, the UTC offset changes with summer time. The
+// places hardly change, the UTC offset changes with summer time. The
 // cache stays small on purpose (memory of a small server); city outlines are not cached at all: they
 // are large, and the app asks for the outline of a place only once and stores what it needs of it.
 builder.Services.AddOutputCache(options =>
@@ -40,7 +60,7 @@ builder.Services.AddOutputCache(options =>
 // the providers' cached times in the database are deleted after a few days, as in the app
 builder.Services.AddHostedService<CacheCleanupService>();
 
-// requests per client IP and minute, like the Worker's rate limit
+// requests per client IP and minute
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,6 +69,10 @@ builder.Services.AddRateLimiter(options =>
         context.HttpContext.Response.Headers.RetryAfter = "60";
         return ValueTask.CompletedTask;
     };
+    options.AddPolicy(LoginModel.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -82,18 +106,22 @@ using (AppDbContext dbContext = await app.Services.GetRequiredService<IDbContext
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseMiddleware<AppClientMiddleware>();
+app.UseMiddleware<ApiTokenMiddleware>();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapHealthChecks("/health").DisableRateLimiting();
+app.MapGet("/v1/access", () => Results.NoContent()); // for the app to check its token
 app.MapPlaceEndpoints();
 app.MapPrayerTimeEndpoints();
+app.MapRazorPages();
 
 app.Logger.LogInformation(
-    "PrayerTimeEngine API started (database {DatabasePath}, app key {AppKeyState}, Acaroglu {AcarogluState})",
+    "PrayerTimeEngine API started (database {DatabasePath}, admin page {AdminState}, Acaroglu {AcarogluState})",
     apiOptions.DatabasePath,
-    string.IsNullOrEmpty(apiOptions.AppKey) ? "off" : "on",
+    string.IsNullOrEmpty(apiOptions.AdminPassword) ? "off" : "on",
     apiOptions.EnableAcaroglu ? "on" : "off");
 
 await app.RunAsync().ConfigureAwait(false);

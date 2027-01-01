@@ -605,6 +605,27 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
     }
 
     [Fact]
+    public async Task ForgetFailures_FailedCalculation_NextCallAsksAgainAtOnce()
+    {
+        // ARRANGE
+        DynamicProfile profile = TestDataHelper.CreateCompleteTestDynamicProfile();
+        ZonedDateTime zonedDate = new LocalDate(2024, 1, 1).AtStartOfDayInZone(DateTimeZone.Utc);
+        bool isTokenRefused = true;
+        IDynamicPrayerTimeProvider muwaqqitPrayerTimeServiceMock = SetUpMuwaqqitProvider(profile, shouldFail: () => isTokenRefused);
+        _profileServiceMock.GetProfiles(Arg.Any<CancellationToken>()).Returns([profile]);
+        await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+
+        // ACT
+        isTokenRefused = false;
+        await _dynamicPrayerTimeProviderManager.ForgetFailures(default);
+        CalculatePrayerTimesResultVO result = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+
+        // ASSERT
+        result.CalculationErrors.Should().BeEmpty();
+        await muwaqqitPrayerTimeServiceMock.ReceivedWithAnyArgs(6).GetPrayerTimesAsync(default, default, default, default);
+    }
+
+    [Fact]
     public async Task CalculatePrayerTimesAsync_ConsecutiveFailures_RetryDelayDoubles()
     {
         // ARRANGE

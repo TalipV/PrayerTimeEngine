@@ -32,4 +32,10 @@ public interface IDynamicPrayerTimeProviderManager
     /// it. <see cref="MissingLocationDataCompleted"/> reports what was found.
     /// </summary>
     Task StartMissingLocationDataLookups(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Forgets all failures and their waiting times, so the next calculation asks again at once. Meant
+    /// for the moment the cause is known to be gone (e.g. a new access token was entered).
+    /// </summary>
+    Task ForgetFailures(CancellationToken cancellationToken);
 }

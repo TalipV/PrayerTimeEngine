@@ -1,9 +1,12 @@
 using System.ComponentModel;
 using CommunityToolkit.Maui.Markup;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls.Shapes;
 using NodaTime;
 using PrayerTimeEngine.Core.Common;
+using PrayerTimeEngine.Core.Domain.ApiAccess;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
+using PrayerTimeEngine.Presentation.Pages.ApiToken;
 using PrayerTimeEngine.Presentation.Services;
 using PrayerTimeEngine.Presentation.Services.MosqueSharing;
 using PrayerTimeEngine.Presentation.Views.MosquePrayerTimes;
@@ -23,6 +26,9 @@ public partial class MainPage : ContentPage
     private readonly MainPageOptionsMenuService _mainPageOptionsMenuService;
     private readonly IMosqueShareTarget _mosqueShareTarget;
     private readonly UpdateCheckService _updateCheckService;
+    private readonly IApiAccessService _apiAccessService;
+    private readonly ILogger<MainPage> _logger;
+    private bool _isShown;
 
     public MainPage(
             IDispatcher dispatcher,
@@ -31,6 +37,8 @@ public partial class MainPage : ContentPage
             ISystemInfoService systemInfoService,
             IMosqueShareTarget mosqueShareTarget,
             UpdateCheckService updateCheckService,
+            IApiAccessService apiAccessService,
+            ILogger<MainPage> logger,
             PrayerTimeGraphicView prayerTimeGraphicView
         )
     {
@@ -40,6 +48,8 @@ public partial class MainPage : ContentPage
         _systemInfoService = systemInfoService;
         _mosqueShareTarget = mosqueShareTarget;
         _updateCheckService = updateCheckService;
+        _apiAccessService = apiAccessService;
+        _logger = logger;
 
         // provide all constructor service params automatically through DI but add MainPage param ('this') manually
         _mainPageOptionsMenuService = ActivatorUtilities.CreateInstance<MainPageOptionsMenuService>(
@@ -69,7 +79,16 @@ public partial class MainPage : ContentPage
         if (e.PropertyName == nameof(MainPageViewModel.IsLoadingPrayerTimesOrSelectedPlace))
         {
             // the loading flags are set from background threads
-            _dispatcher.Dispatch(() => _ = UpdateLoadingIndicatorAsync(_viewModel.IsLoadingPrayerTimesOrSelectedPlace));
+            _dispatcher.Dispatch(() =>
+            {
+                _ = UpdateLoadingIndicatorAsync(_viewModel.IsLoadingPrayerTimesOrSelectedPlace);
+
+                // the API may have refused the token just now (expired or switched off)
+                if (!_viewModel.IsLoadingPrayerTimesOrSelectedPlace && _isShown)
+                {
+                    AskForTokenIfMissing();
+                }
+            });
         }
     }
 
@@ -97,10 +116,48 @@ public partial class MainPage : ContentPage
     }
 
     /// <summary>
+    /// Without an accepted token the app is not usable: the token page is put over this page. This
+    /// page appears again as soon as a token was accepted.
+    /// </summary>
+    /// <returns>Whether the token is missing.</returns>
+    private bool AskForTokenIfMissing()
+    {
+        if (_apiAccessService.HasAccess)
+        {
+            return false;
+        }
+
+        _dispatcher.Dispatch(async () =>
+        {
+            if (Navigation.ModalStack.OfType<ApiTokenPage>().Any())
+            {
+                return;
+            }
+
+            try
+            {
+                await Navigation.PushModalAsync(MauiProgram.ServiceProvider.GetRequiredService<ApiTokenPage>(), animated: false);
+            }
+            catch (Exception exception)
+            {
+                // e.g. the app was just minimized; it is tried again when the app comes back
+                _logger.LogWarning(exception, "The token page could not be shown");
+            }
+        });
+
+        return true;
+    }
+
+    /// <summary>
     /// Triggers when the app is opened after being minimized
     /// </summary>
     private void App_Resumed()
     {
+        if (AskForTokenIfMissing())
+        {
+            return;
+        }
+
         Task.Run(_viewModel.OnActualAppearing);
         _ = _updateCheckService.OnMainPageInForegroundAsync(this);
     }
@@ -121,6 +178,12 @@ public partial class MainPage : ContentPage
         NavigationPage.SetTitleView(this, null);
         NavigationPage.SetTitleView(this, _titleGrid);
 
+        _isShown = true;
+        if (AskForTokenIfMissing())
+        {
+            return;
+        }
+
         Task.Run(_viewModel.OnActualAppearing);
         _ = _updateCheckService.OnMainPageInForegroundAsync(this);
 
@@ -134,6 +197,8 @@ public partial class MainPage : ContentPage
 
     protected override void OnDisappearing()
     {
+        _isShown = false;
+
         if (Application.Current is App app)
         {
             app.Resumed -= App_Resumed;

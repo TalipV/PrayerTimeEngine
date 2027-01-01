@@ -40,16 +40,27 @@ public static class ApplicationServiceCollectionExtensions
 
         // dynamic prayer times
         services.AddSingleton<IDynamicPrayerTimeProviderManager, DynamicPrayerTimeProviderManager>();
+        services.AddTransient<IAcarogluAccessService, AcarogluAccessService>();
+
+        // mosque prayer times
+        services.AddTransient<IMosquePrayerTimeProviderManager, MosquePrayerTimeProviderManager>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// The providers that ask the external services or calculate the times themselves. Only for the
+    /// server; the app gets every time from the server (see <c>AddInfrastructure</c>).
+    /// </summary>
+    public static IServiceCollection AddPrayerTimeProviders(this IServiceCollection services)
+    {
         services.AddTransient<IDynamicPrayerTimeProviderFactory, DynamicPrayerTimeProviderFactory>();
         services.AddTransient<FaziletDynamicPrayerTimeProvider>();
         services.AddTransient<SemerkandDynamicPrayerTimeProvider>();
         services.AddTransient<MuwaqqitDynamicPrayerTimeProvider>();
         services.AddTransient<WaqtiDynamicPrayerTimeProvider>();
         services.AddTransient<AcarogluDynamicPrayerTimeProvider>();
-        services.AddTransient<IAcarogluAccessService, AcarogluAccessService>();
 
-        // mosque prayer times
-        services.AddTransient<IMosquePrayerTimeProviderManager, MosquePrayerTimeProviderManager>();
         services.AddTransient<IMosquePrayerTimeProviderFactory, MosquePrayerTimeProviderFactory>();
         services.AddTransient<MyMosqMosquePrayerTimeProvider>();
         services.AddTransient<MawaqitMosquePrayerTimeProvider>();

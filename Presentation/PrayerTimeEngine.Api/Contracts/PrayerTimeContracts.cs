@@ -7,13 +7,25 @@ namespace PrayerTimeEngine.Api.Contracts;
 /// <summary>
 /// Times of one provider for one day and place. <see cref="Configurations"/> are the app's settings per
 /// time (polymorphic, e.g. <c>{"$type":"MuwaqqitDegreeConfig", "timeType":"FajrGhalas", "source":"Muwaqqit", "degree":-8.5}</c>);
-/// every configuration must name <see cref="Provider"/> as its source.
+/// every configuration must name <see cref="Provider"/> as its source. The place is given either as
+/// <see cref="Place"/>, or as <see cref="LocationData"/> (from <c>/v1/location-data</c>, saves the look up)
+/// together with <see cref="Timezone"/>.
 /// </summary>
 public sealed record DynamicPrayerTimesRequest(
     EDynamicPrayerTimeProviderType Provider,
     string Date,
-    PlaceInput Place,
-    List<GenericSettingConfiguration> Configurations);
+    PlaceInput? Place,
+    List<GenericSettingConfiguration> Configurations,
+    BaseLocationData? LocationData = null,
+    string? Timezone = null);
+
+public sealed record LocationDataRequest(EDynamicPrayerTimeProviderType Provider, PlaceInput Place);
+
+/// <summary>What the provider needs to know about the place; null if it does not know the place.</summary>
+public sealed record LocationDataResponse(BaseLocationData? LocationData);
+
+/// <summary>A mosque: the identifier to use in <c>/v1/prayer-times/mosque</c> and, where known, its name.</summary>
+public sealed record MosqueResponse(string ExternalId, string? Name);
 
 /// <summary>
 /// A place as the place look ups return it (same fields as the place API), plus its IANA time zone

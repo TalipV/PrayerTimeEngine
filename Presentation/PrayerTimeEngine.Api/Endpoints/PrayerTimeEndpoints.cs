@@ -1,9 +1,11 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Text;
 using NodaTime.TimeZones;
 using PrayerTimeEngine.Api.Contracts;
 using PrayerTimeEngine.Api.Hosting;
+using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
@@ -20,7 +22,7 @@ namespace PrayerTimeEngine.Api.Endpoints;
 /// Stateless: no profiles, the caller sends place and settings. The providers cache their location data
 /// and times in the server's database like in the app.
 /// </summary>
-public static class PrayerTimeEndpoints
+public static partial class PrayerTimeEndpoints
 {
     private static readonly LocalDatePattern s_datePattern = LocalDatePattern.Iso;
     /// <summary>ISO 8601 with the full offset, e.g. "2026-12-20T07:52:00+01:00".</summary>
@@ -29,9 +31,86 @@ public static class PrayerTimeEndpoints
 
     public static void MapPrayerTimeEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapPost("/v1/location-data", GetLocationDataAsync);
+        app.MapGet("/v1/mosques/{provider}", GetMosqueAsync);
         app.MapPost("/v1/prayer-times/dynamic", GetDynamicPrayerTimesAsync);
         app.MapGet("/v1/prayer-times/mosque/{provider}/{externalId}", GetMosquePrayerTimesAsync);
     }
+
+    internal static async Task<IResult> GetLocationDataAsync(
+        LocationDataRequest request,
+        IDynamicPrayerTimeProviderFactory providerFactory,
+        IOptions<ApiOptions> options,
+        ISystemInfoService systemInfoService,
+        CancellationToken cancellationToken)
+    {
+        if (CheckProvider(request.Provider, options.Value) is IResult refusal)
+        {
+            return refusal;
+        }
+
+        DateTimeZone zone = ReadTimeZone(request.Place?.Timezone, "place.timezone");
+        ProfilePlaceInfo place = ToProfilePlace(request.Place!, zone, systemInfoService.GetCurrentInstant().InZone(zone).Date);
+        BaseLocationData? locationData = await providerFactory
+            .GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(request.Provider)
+            .GetLocationInfo(place, cancellationToken)
+            .ConfigureAwait(false);
+
+        return Results.Ok(new LocationDataResponse(locationData));
+    }
+
+    internal static async Task<IResult> GetMosqueAsync(
+        EMosquePrayerTimeProviderType provider,
+        string? id,
+        IMosquePrayerTimeProviderFactory providerFactory,
+        CancellationToken cancellationToken)
+    {
+        CheckMosque(provider, id);
+        MosqueIdentity? mosque = await providerFactory
+            .GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(provider)
+            .GetMosqueIdentityAsync(id!, cancellationToken)
+            .ConfigureAwait(false);
+
+        return mosque is null
+            ? ErrorResponses.Create(StatusCodes.Status404NotFound, $"{provider} knows no mosque '{id}'")
+            : Results.Ok(new MosqueResponse(mosque.ExternalID, mosque.Name));
+    }
+
+    private static IResult? CheckProvider(EDynamicPrayerTimeProviderType provider, ApiOptions options)
+    {
+        if (provider == EDynamicPrayerTimeProviderType.None || !Enum.IsDefined(provider))
+        {
+            throw new BadRequestException("Field 'provider' is invalid");
+        }
+
+        return provider == EDynamicPrayerTimeProviderType.Acaroglu && !options.EnableAcaroglu
+            ? ErrorResponses.Create(StatusCodes.Status403Forbidden, "The Acaroglu provider is not offered by this server")
+            : null;
+    }
+
+    private static DateTimeZone ReadTimeZone(string? timezone, string field)
+    {
+        return DateTimeZoneProviders.Tzdb.GetZoneOrNull(timezone ?? string.Empty)
+            ?? throw new BadRequestException($"Field '{field}' is not a known IANA time zone");
+    }
+
+    /// <summary>The identifier becomes part of an address at the mosque app, so nothing else is let through.</summary>
+    private static void CheckMosque(EMosquePrayerTimeProviderType provider, string? externalID)
+    {
+        if (provider == EMosquePrayerTimeProviderType.None || !Enum.IsDefined(provider))
+        {
+            throw new BadRequestException("Path segment 'provider' is invalid");
+        }
+
+        if (!MosqueIDRegex().IsMatch(externalID ?? string.Empty))
+        {
+            throw new BadRequestException("The identifier of the mosque is missing or invalid");
+        }
+    }
+
+    /// <summary>A slug or number, or Mawaqit's "id/11504".</summary>
+    [GeneratedRegex(@"^[\w.-]{1,200}(/\d{1,20})?\z")]
+    private static partial Regex MosqueIDRegex();
 
     internal static async Task<IResult> GetDynamicPrayerTimesAsync(
         DynamicPrayerTimesRequest request,
@@ -39,19 +118,19 @@ public static class PrayerTimeEndpoints
         IOptions<ApiOptions> options,
         CancellationToken cancellationToken)
     {
-        if (request.Provider == EDynamicPrayerTimeProviderType.None || !Enum.IsDefined(request.Provider))
+        if (CheckProvider(request.Provider, options.Value) is IResult refusal)
         {
-            throw new BadRequestException("Field 'provider' is invalid");
-        }
-
-        if (request.Provider == EDynamicPrayerTimeProviderType.Acaroglu && !options.Value.EnableAcaroglu)
-        {
-            return ErrorResponses.Create(StatusCodes.Status403Forbidden, "The Acaroglu provider is not offered by this server");
+            return refusal;
         }
 
         LocalDate date = ParseDate(request.Date);
-        DateTimeZone zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(request.Place?.Timezone ?? string.Empty)
-            ?? throw new BadRequestException("Field 'place.timezone' is not a known IANA time zone");
+        DateTimeZone zone = request.LocationData is null
+            ? ReadTimeZone(request.Place?.Timezone, "place.timezone")
+            : ReadTimeZone(request.Timezone, "timezone");
+        if (request.LocationData is not null && request.LocationData.Source != request.Provider)
+        {
+            throw new BadRequestException("Field 'locationData' belongs to another provider");
+        }
 
         List<GenericSettingConfiguration> configurations = request.Configurations ?? [];
         if (configurations.Count == 0)
@@ -70,8 +149,8 @@ public static class PrayerTimeEndpoints
             throw new BadRequestException($"{request.Provider} does not offer: {string.Join(", ", unsupported)}");
         }
 
-        ProfilePlaceInfo place = ToProfilePlace(request.Place!, zone, date);
-        BaseLocationData? locationData = await provider.GetLocationInfo(place, cancellationToken).ConfigureAwait(false);
+        BaseLocationData? locationData = request.LocationData
+            ?? await provider.GetLocationInfo(ToProfilePlace(request.Place!, zone, date), cancellationToken).ConfigureAwait(false);
         if (locationData is null)
         {
             return ErrorResponses.Create(StatusCodes.Status404NotFound, $"{request.Provider} knows no location for this place");
@@ -97,11 +176,7 @@ public static class PrayerTimeEndpoints
         IMosquePrayerTimeProviderFactory providerFactory,
         CancellationToken cancellationToken)
     {
-        if (provider == EMosquePrayerTimeProviderType.None || !Enum.IsDefined(provider))
-        {
-            throw new BadRequestException("Path segment 'provider' is invalid");
-        }
-
+        CheckMosque(provider, externalId);
         LocalDate localDate = ParseDate(date);
         IMosquePrayerTimeProvider mosqueProvider = providerFactory.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(provider);
         IMosqueDailyPrayerTimes times;

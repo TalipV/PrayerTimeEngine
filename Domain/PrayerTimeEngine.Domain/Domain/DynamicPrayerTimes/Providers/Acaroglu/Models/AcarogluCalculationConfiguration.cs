@@ -3,7 +3,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models;
 
 /// <summary>
-/// Configuration of a time that is calculated locally after Acaroğlu's dissertation.
+/// Configuration of a time that is calculated after Acaroğlu's dissertation.
 /// </summary>
 public class AcarogluCalculationConfiguration : GenericSettingConfiguration
 {

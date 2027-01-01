@@ -10,7 +10,10 @@ using PrayerTimeEngine.Core.Data.JsonSerialization;
 using PrayerTimeEngine.Core.Data.WebSocket;
 using PrayerTimeEngine.Core.Data.WebSocket.Interfaces;
 using PrayerTimeEngine.Core.Domain;
+using PrayerTimeEngine.Core.Domain.ApiAccess;
+using PrayerTimeEngine.Core.Domain.Backend;
 using PrayerTimeEngine.Core.Domain.Calculators.Mosques.Mawaqit.Services;
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Interfaces;
@@ -21,6 +24,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfa
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Interfaces;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Services;
+using PrayerTimeEngine.Core.Domain.MosquePrayerTimes;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.Mawaqit.Interfaces;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.Mawaqit.Services;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.MyMosq.Interfaces;
@@ -49,44 +53,42 @@ public static class InfrastructureServiceCollectionExtensions
     /// <summary>Name of the place API in logs and error messages, e.g. "Ortssuche meldet zu viele Anfragen".</summary>
     public const string PlaceApiName = "Ortssuche";
 
-    /// <summary>The place API accepts only this client (together with the X-App-Key header).</summary>
-    private const string PlaceApiUserAgent = "PrayerTimeEngine/1.0";
+    /// <summary>Name of the app's API in logs and error messages when prayer times are concerned.</summary>
+    public const string BackendApiName = "Gebetszeiten-Server";
 
-    /// <summary>For the app: the place look ups go to the app's backend.</summary>
-    /// <param name="backendBaseUrl">The app's own server (Server/Api or the ASP.NET Core API); today only the place look ups run through it.</param>
-    /// <param name="backendApiKey">Sent as X-App-Key to that server.</param>
+    // the server itself retries the service behind it for up to RESILIENCE_TOTAL_REQUEST_TIMEOUT_SECONDS
+    private const int BACKEND_ATTEMPT_TIMEOUT_SECONDS = 40;
+    private const int BACKEND_TOTAL_REQUEST_TIMEOUT_SECONDS = 45;
+
+    /// <summary>
+    /// For the app: every place and every prayer time comes from the app's own API
+    /// (Presentation/PrayerTimeEngine.Api). No other service is registered here on purpose.
+    /// </summary>
+    /// <param name="backendBaseUrl">Address of that API. The token comes from <c>IApiAccessService</c>.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string databasePath,
-        string backendBaseUrl,
-        string? backendApiKey = null)
+        string backendBaseUrl)
     {
-        AddCommon(services, databasePath);
-        AddBackendPlaceApi(services, backendBaseUrl, backendApiKey);
+        AddPersistence(services, databasePath);
+        AddBackend(services, backendBaseUrl);
         return services;
     }
 
     /// <summary>
-    /// For the backend itself (Presentation/PrayerTimeEngine.Api): the place look ups go straight to
-    /// LocationIQ and are answered in C# with the same shapes as the Cloudflare Worker.
+    /// For the server (Presentation/PrayerTimeEngine.Api): asks LocationIQ and the providers themselves.
     /// </summary>
     public static IServiceCollection AddInfrastructureWithLocationIQ(
         this IServiceCollection services,
         string databasePath,
         string locationIQApiKey)
     {
-        AddCommon(services, databasePath);
-        AddLocationIQPlaceApi(services, locationIQApiKey);
-        return services;
-    }
-
-    private static void AddCommon(IServiceCollection services, string databasePath)
-    {
         AddPersistence(services, databasePath);
         AddWebSocket(services);
-        services.AddTransient<IPlaceService, PlaceService>();
         AddDynamicPrayerTimeProviders(services);
         AddMosquePrayerTimeProviders(services);
+        AddLocationIQPlaceApi(services, locationIQApiKey);
+        return services;
     }
 
     private static void AddPersistence(IServiceCollection services, string databasePath)
@@ -106,6 +108,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddTransient<IProfileRepository, ProfileRepository>();
         services.AddTransient<IFavoritePlaceRepository, FavoritePlaceRepository>();
+        services.AddTransient<IPlaceService, PlaceService>();
     }
 
     private static void AddWebSocket(IServiceCollection services)
@@ -114,30 +117,31 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddTransient<IWebSocketClient, WebSocketClient>(_ => new WebSocketClient(new ClientWebSocket()));
     }
 
-    private static void AddBackendPlaceApi(IServiceCollection services, string backendBaseUrl, string? backendApiKey)
+    private static void AddBackend(IServiceCollection services, string backendBaseUrl)
     {
-        // The app's own place API (Server/Api, a Cloudflare Worker) asks LocationIQ and caches the
-        // answers for all users. LocationIQ's free plan allows 2 requests per second, and a cache miss
-        // still reaches it, so the API keeps the careful throttle LocationIQ had and the same retry
-        // pipeline as the other APIs. The Worker itself allows 60 requests per minute per client.
-        AddResilientRefitClient<IPlaceApiService>(
-            services,
-            backendBaseUrl,
-            new ApiThrottleOptions(
-                ApiName: PlaceApiName,
-                MinRequestInterval: TimeSpan.FromMilliseconds(550),
-                MaxRequestInterval: TimeSpan.FromSeconds(3),
-                DefaultCooldown: TimeSpan.FromSeconds(1),
-                MaxCooldown: TimeSpan.FromMinutes(5),
-                MaxWaitBeforeFailing: s_maxThrottleWait),
-            configureHttpClient: client =>
-            {
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(PlaceApiUserAgent);
-                if (!string.IsNullOrWhiteSpace(backendApiKey))
-                {
-                    client.DefaultRequestHeaders.Add("X-App-Key", backendApiKey);
-                }
-            });
+        services.AddSingleton<BackendTokenStore>();
+        services.AddSingleton<BackendCacheRepository>();
+        services.AddSingleton<IPrayerTimeCacheCleaner>(sp => sp.GetRequiredService<BackendCacheRepository>());
+        services.AddTransient<IApiAccessService, ApiAccessService>();
+        services.AddTransient<IDynamicPrayerTimeProviderFactory, BackendDynamicPrayerTimeProviderFactory>();
+        services.AddTransient<IMosquePrayerTimeProviderFactory, BackendMosquePrayerTimeProviderFactory>();
+
+        // No gap between requests: the server spaces out those to the services behind it. Places and
+        // times are throttled apart, because only the place look ups answer 429 for LocationIQ's quota.
+        AddBackendClient<IPlaceApiService>(PlaceApiName);
+        AddBackendClient<IBackendApiClient>(BackendApiName);
+
+        void AddBackendClient<TClient>(string apiName)
+            where TClient : class
+        {
+            AddResilientRefitClient<TClient>(
+                services,
+                backendBaseUrl,
+                CreateThrottleOptions(apiName, minRequestIntervalMs: 0),
+                BACKEND_ATTEMPT_TIMEOUT_SECONDS,
+                BACKEND_TOTAL_REQUEST_TIMEOUT_SECONDS)
+                .AddHttpMessageHandler(sp => new BackendTokenHandler(sp.GetRequiredService<BackendTokenStore>(), apiName));
+        }
     }
 
     private static void AddLocationIQPlaceApi(IServiceCollection services, string locationIQApiKey)
@@ -195,7 +199,7 @@ public static class InfrastructureServiceCollectionExtensions
             CreateThrottleOptions("Waqti", minRequestIntervalMs: 100));
         services.AddTransient<IWaqtiApiService, WaqtiApiService>();
 
-        // ACAROGLU: calculated locally; only the outline (place API) and the heights of a city are looked up
+        // ACAROGLU: calculated by the server itself; only the outline (place API) and the heights of a city are looked up
         // free without a key: 600 requests per minute, 10000 per day; a place needs up to eleven
         AddResilientRefitClient<IOpenMeteoApiClient>(services, "https://api.open-meteo.com/",
             CreateThrottleOptions("Open-Meteo", minRequestIntervalMs: 200));
@@ -235,11 +239,12 @@ public static class InfrastructureServiceCollectionExtensions
             MaxWaitBeforeFailing: s_maxThrottleWait);
     }
 
-    private static void AddResilientRefitClient<TClient>(
+    private static IHttpClientBuilder AddResilientRefitClient<TClient>(
         IServiceCollection services,
         string baseAddress,
         ApiThrottleOptions throttleOptions,
-        Action<HttpClient>? configureHttpClient = null)
+        int attemptTimeoutSeconds = RESILIENCE_ATTEMPT_TIMEOUT_SECONDS,
+        int totalRequestTimeoutSeconds = RESILIENCE_TOTAL_REQUEST_TIMEOUT_SECONDS)
         where TClient : class
     {
         // failures surface as ExternalServiceException naming this API and the kind of failure
@@ -250,12 +255,13 @@ public static class InfrastructureServiceCollectionExtensions
                 sp.GetRequiredKeyedService<ApiThrottle>(throttleOptions.ApiName)))
             .ConfigureHttpClient(config =>
             {
-                config.Timeout = TimeSpan.FromSeconds(HTTP_REQUEST_TIMEOUT_SECONDS);
+                // last resort behind the timeouts of the resilience pipeline
+                config.Timeout = TimeSpan.FromSeconds(totalRequestTimeoutSeconds + 5);
                 config.BaseAddress = new Uri(baseAddress);
-                configureHttpClient?.Invoke(config);
             });
 
-        AddResilienceAndThrottling(services, httpClientBuilder, throttleOptions);
+        AddResilienceAndThrottling(services, httpClientBuilder, throttleOptions, attemptTimeoutSeconds, totalRequestTimeoutSeconds);
+        return httpClientBuilder;
     }
 
     /// <summary>
@@ -263,7 +269,12 @@ public static class InfrastructureServiceCollectionExtensions
     /// exponential backoff and honours Retry-After; timeouts; circuit breaker).
     /// Inner, i.e. for every single attempt: the adaptive throttle of this API.
     /// </summary>
-    private static void AddResilienceAndThrottling(IServiceCollection services, IHttpClientBuilder httpClientBuilder, ApiThrottleOptions throttleOptions)
+    private static void AddResilienceAndThrottling(
+        IServiceCollection services,
+        IHttpClientBuilder httpClientBuilder,
+        ApiThrottleOptions throttleOptions,
+        int attemptTimeoutSeconds = RESILIENCE_ATTEMPT_TIMEOUT_SECONDS,
+        int totalRequestTimeoutSeconds = RESILIENCE_TOTAL_REQUEST_TIMEOUT_SECONDS)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddKeyedSingleton(throttleOptions.ApiName, (sp, _) =>
@@ -271,11 +282,11 @@ public static class InfrastructureServiceCollectionExtensions
 
         httpClientBuilder.AddStandardResilienceHandler(options =>
         {
-            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(RESILIENCE_ATTEMPT_TIMEOUT_SECONDS);
-            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(RESILIENCE_TOTAL_REQUEST_TIMEOUT_SECONDS);
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(attemptTimeoutSeconds);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(totalRequestTimeoutSeconds);
 
             // validation requires it to be at least twice the attempt timeout
-            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(RESILIENCE_ATTEMPT_TIMEOUT_SECONDS * 2);
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(attemptTimeoutSeconds * 2);
         });
 
         httpClientBuilder.AddHttpMessageHandler(sp =>

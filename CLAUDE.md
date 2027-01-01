@@ -36,10 +36,6 @@ Claude Code cloud sessions get a .NET SDK from the environment's setup script, b
   dotnet test tests/PrayerTimeEngine.Api.Tests/PrayerTimeEngine.Api.Tests.csproj
   ```
 - `PrayerTimeEngine.MAUI` is built by GitHub Actions (`.github/workflows`), not here.
-- `Server/Api` is a Cloudflare Worker (TypeScript) for the place look ups (search,
-  reverse, time zone, Acaroğlu city outline); it holds the LocationIQ key. Test it with
-  `npm install`, `npm test` and `npm run typecheck` in that folder (GitHub Actions runs the
-  same in `backend-tests.yml`). See its README.md.
 - The Domain/Application/Infrastructure builds emit ~160 nullable warnings today; they
   are pre-existing, so only worry about warnings your own change introduces.
 
@@ -99,16 +95,23 @@ point inward only):
   ports: EF Core (`AppDbContext` + repositories), Refit HTTP clients (the
   `I*ApiService` ports are implemented by adapters that delegate to internal Refit
   twin interfaces `I*ApiClient`), WebSocket, HTML scraping, LocationIQ. `dotnet ef`
-  migrations target this project. `AddInfrastructure(databasePath, locationIQApiKey)`
-  is its composition root.
+  migrations target this project. Two composition roots: `AddInfrastructure(databasePath,
+  backendBaseUrl)` for the app (knows only the app's own API, `Domain/Backend`) and
+  `AddInfrastructureWithLocationIQ(databasePath, locationIQApiKey)` for the server (asks the
+  external services).
 - **`PrayerTimeEngine.MAUI`** (ring 4, presentation) — UI + the real composition root,
   which calls `AddApplication()` + `AddInfrastructure(...)` and registers the
   platform-specific port implementations.
 - **`PrayerTimeEngine.Api`** (ring 4, presentation) — the engine as an ASP.NET Core web
-  API for a server. Calls `AddApplication()` + `AddInfrastructureWithLocationIQ(...)`: it
-  answers the place look ups itself (straight from LocationIQ, same routes and JSON as the
-  Worker in `Server/Api`) and offers stateless prayer time routes. Tests in
-  `tests/PrayerTimeEngine.Api.Tests` (WebApplicationFactory). See its README.md.
+  API for a server. Calls `AddApplication()` + `AddPrayerTimeProviders()` +
+  `AddInfrastructureWithLocationIQ(...)`. Tests in `tests/PrayerTimeEngine.Api.Tests`
+  (WebApplicationFactory). See its README.md.
+
+**The app never asks Fazilet, Semerkand, Muwaqqit, Waqti, Mawaqit, MyMosq, LocationIQ or
+Open-Meteo itself and calculates no provider's times** (Talip, 2027-01-01): every place and
+prayer time comes from `PrayerTimeEngine.Api`, the phone only caches its answers. The user enters
+an access token on the first start. `AppCompositionTests` guards this. A change to a provider
+therefore reaches the users by deploying the API; deploy it before an app version that needs it.
 
 Namespaces are still rooted at `PrayerTimeEngine.Core.*` (a deliberate no-churn choice);
 the rings are enforced by the csproj references, not by namespace names.

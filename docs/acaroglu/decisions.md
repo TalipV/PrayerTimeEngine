@@ -196,6 +196,10 @@ the GeoJSON on unchanged. Source and data are the same; only the route and a cac
 new. Tried on 2026-12-19 against the deployed Worker: the live test
 `Acaroglu_GetCityOutlineForBerlin_FindsBorderAndHeights` passes through it.
 
+Update 2027-01-01 (Talip: the app calculates nothing itself any more): the whole provider runs on the
+app's server (`Presentation/PrayerTimeEngine.Api`), which asks LocationIQ and Open-Meteo itself. The
+Worker is gone. Rules, numbers and sources are unchanged; only the place of the calculation moved.
+
 ## D-016 How the heights are sampled (Claude, 2026-12-01)
 
 `AcarogluGeometryService` follows section 4.2.2 with a grid instead of a full elevation model:

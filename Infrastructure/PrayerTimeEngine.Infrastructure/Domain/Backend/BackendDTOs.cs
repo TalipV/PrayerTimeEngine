@@ -1,0 +1,52 @@
+using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
+
+namespace PrayerTimeEngine.Core.Domain.Backend;
+
+// The shapes of Presentation/PrayerTimeEngine.Api (Contracts/PrayerTimeContracts.cs), as the app sends and reads them.
+
+internal sealed record BackendPlaceDTO(
+    string ExternalId,
+    decimal Latitude,
+    decimal Longitude,
+    string LanguageCode,
+    string? Country,
+    string? State,
+    string? City,
+    string? CityDistrict,
+    string? PostCode,
+    string? Street,
+    string Timezone);
+
+internal sealed record BackendLocationDataRequestDTO(string Provider, BackendPlaceDTO Place);
+
+internal sealed record BackendLocationDataDTO(BaseLocationData? LocationData);
+
+internal sealed record BackendPrayerTimesRequestDTO(
+    string Provider,
+    string Date,
+    string Timezone,
+    BaseLocationData LocationData,
+    List<GenericSettingConfiguration> Configurations);
+
+internal sealed record BackendPrayerTimesDTO(List<BackendPrayerTimeDTO> Times);
+
+internal sealed record BackendPrayerTimeDTO(string TimeType, string Time);
+
+internal sealed record BackendMosqueDTO(string ExternalId, string? Name);
+
+internal sealed record BackendMosqueTimesDTO(
+    string ExternalId,
+    string Date,
+    string? Fajr,
+    string? Shuruq,
+    string? Dhuhr,
+    string? Asr,
+    string? Maghrib,
+    string? Isha,
+    string? Jumuah,
+    string? Jumuah2,
+    string? FajrCongregation,
+    string? DhuhrCongregation,
+    string? AsrCongregation,
+    string? MaghribCongregation,
+    string? IshaCongregation);

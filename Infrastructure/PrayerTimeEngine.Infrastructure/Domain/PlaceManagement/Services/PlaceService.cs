@@ -7,7 +7,7 @@ using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi.DTOs;
 namespace PrayerTimeEngine.Core.Domain.PlaceManagement.Services;
 
 /// <summary>
-/// Place search and look ups through the app's own place API (<c>Server/Api</c>). The API talks to
+/// Place search and look ups through the app's own API. The API talks to
 /// LocationIQ, filters and converts the places and caches them; this class only copies the answers into
 /// the app's models. Rate limits are handled by the HTTP pipeline of the client (see <c>ApiThrottle</c>).
 /// </summary>

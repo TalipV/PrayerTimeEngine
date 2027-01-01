@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PrayerTimeEngine.Core.Domain.Backend;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.DTOs;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models.DTOs;
@@ -33,7 +34,14 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 // Waqti
 [JsonSerializable(typeof(WaqtiMonthPrayerTimesRequestDTO))]
 [JsonSerializable(typeof(List<WaqtiDailyPrayerTimesResponseDTO>))]
-// place API (Server/Api)
+// the app's own API: prayer times
+[JsonSerializable(typeof(BackendLocationDataRequestDTO))]
+[JsonSerializable(typeof(BackendLocationDataDTO))]
+[JsonSerializable(typeof(BackendPrayerTimesRequestDTO))]
+[JsonSerializable(typeof(BackendPrayerTimesDTO))]
+[JsonSerializable(typeof(BackendMosqueDTO))]
+[JsonSerializable(typeof(BackendMosqueTimesDTO))]
+// the app's own API: places
 [JsonSerializable(typeof(PlaceApiTimezoneDTO))]
 [JsonSerializable(typeof(List<PlaceApiPlaceDTO>))]
 [JsonSerializable(typeof(PlaceApiPlaceDTO))]

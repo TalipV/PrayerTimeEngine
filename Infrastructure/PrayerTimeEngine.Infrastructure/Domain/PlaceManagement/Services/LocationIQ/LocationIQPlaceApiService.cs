@@ -7,7 +7,7 @@ namespace PrayerTimeEngine.Core.Domain.PlaceManagement.Services.LocationIQ;
 
 /// <summary>
 /// The place API answered by C# itself, for the ASP.NET Core server: it asks LocationIQ directly and
-/// converts the answers into the same shapes the Cloudflare Worker (Server/Api) returns. Rate limits
+/// converts the answers into the shapes the app reads. Rate limits
 /// are handled by the HTTP pipeline of the LocationIQ client (see <c>ApiThrottle</c>).
 /// </summary>
 public class LocationIQPlaceApiService(
@@ -74,7 +74,7 @@ public class LocationIQPlaceApiService(
     /// street when a whole city ("Wiesbaden") is selected. Those parts become empty texts because the
     /// app's database columns do not allow NULL. Country, state and city stay null: places without city
     /// or country are filtered out of the search, and the providers fall back from a missing city to the
-    /// state. Same rules as <c>toPlace</c> in Server/Api/src/places.ts.
+    /// state.
     /// </summary>
     private static PlaceApiPlaceDTO ToPlace(LocationIQPlace place, string languageCode)
     {

@@ -165,11 +165,25 @@ public class LiveApiTests : LiveApiTestBase
         response.PrayerTimeDays.Should().NotBeEmpty();
     }
 
+    /// <summary>The app depends entirely on this server.</summary>
+    [Fact]
+    public async Task OwnServer_Health_Answers()
+    {
+        // ARRANGE
+        using var httpClient = new HttpClient();
+
+        // ACT
+        string answer = await httpClient.GetStringAsync("https://api.shafii-madhhab.de/health");
+
+        // ASSERT
+        answer.Should().Be("Healthy");
+    }
+
     [Fact]
     public async Task PlaceApi_SearchInnsbruck_FindsPlaceWithTimezone()
     {
         // ARRANGE
-        RequireBackendBaseUrl();
+        RequireLocationIQApiKey();
 
         IPlaceService placeService = ServiceProvider.GetRequiredService<IPlaceService>();
 
@@ -186,7 +200,7 @@ public class LiveApiTests : LiveApiTestBase
     public async Task Acaroglu_GetCityOutlineForBerlin_FindsBorderAndHeights()
     {
         // ARRANGE
-        RequireBackendBaseUrl();
+        RequireLocationIQApiKey();
 
         IAcarogluGeometryService geometryService = ServiceProvider.GetRequiredService<IAcarogluGeometryService>();
         var redCityHall = new BasicPlaceInfo

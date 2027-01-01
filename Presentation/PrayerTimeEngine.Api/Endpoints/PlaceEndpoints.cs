@@ -6,8 +6,7 @@ using PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
 namespace PrayerTimeEngine.Api.Endpoints;
 
 /// <summary>
-/// The place look ups with the same routes, parameters and JSON as the Cloudflare Worker (Server/Api),
-/// so the app only needs another base address. Answered by <see cref="IPlaceApiService"/>, which on
+/// The place look ups of the app. Answered by <see cref="IPlaceApiService"/>, which on
 /// the server asks LocationIQ directly.
 /// </summary>
 public static partial class PlaceEndpoints
@@ -17,6 +16,11 @@ public static partial class PlaceEndpoints
     public const string TimezoneCachePolicy = "timezone";
 
     private const int MaxSearchTermLength = 200;
+
+    public static bool IsPlaceLookup(PathString path)
+    {
+        return path.StartsWithSegments("/v1/places") || path.StartsWithSegments("/v1/timezone") || path.StartsWithSegments("/v1/city-outline");
+    }
 
     public static void MapPlaceEndpoints(this IEndpointRouteBuilder app)
     {
@@ -37,7 +41,7 @@ public static partial class PlaceEndpoints
             Results.Ok(await placeApi.GetCityOutlineAsync(ReadCoordinate(lat, "lat"), ReadCoordinate(lon, "lon"), cancellationToken).ConfigureAwait(false)));
     }
 
-    /// <summary>Trimmed, inner spaces collapsed and lower case, as in the Worker.</summary>
+    /// <summary>Trimmed, inner spaces collapsed and lower case, so equal searches share one cache entry.</summary>
     internal static string ReadSearchTerm(string? searchTerm)
     {
         string normalized = WhitespaceRegex().Replace(Required(searchTerm, "q").Trim(), " ").ToLowerInvariant();

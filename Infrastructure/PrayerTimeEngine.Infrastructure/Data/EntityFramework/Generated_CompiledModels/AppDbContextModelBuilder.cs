@@ -11,7 +11,7 @@ namespace PrayerTimeEngine.Core.Data.EntityFramework.Generated_CompiledModels;
 public partial class AppDbContextModel
 {
     private AppDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("e4839503-e0dc-4577-aee9-ace4aae36cd6"), entityTypeCount: 18)
+        : base(skipDetectChanges: false, modelId: new Guid("629f41b8-811e-41b6-a638-d112219c20b6"), entityTypeCount: 19)
     {
     }
 
@@ -25,6 +25,7 @@ public partial class AppDbContextModel
         var semerkandCountry = SemerkandCountryEntityType.Create(this);
         var semerkandDailyPrayerTimes = SemerkandDailyPrayerTimesEntityType.Create(this);
         var waqtiDailyPrayerTimes = WaqtiDailyPrayerTimesEntityType.Create(this);
+        var backendCacheEntry = BackendCacheEntryEntityType.Create(this);
         var mawaqitMosqueDailyPrayerTimes = MawaqitMosqueDailyPrayerTimesEntityType.Create(this);
         var myMosqMosqueDailyPrayerTimes = MyMosqMosqueDailyPrayerTimesEntityType.Create(this);
         var favoritePlace = FavoritePlaceEntityType.Create(this);
@@ -51,6 +52,7 @@ public partial class AppDbContextModel
         SemerkandCountryEntityType.CreateAnnotations(semerkandCountry);
         SemerkandDailyPrayerTimesEntityType.CreateAnnotations(semerkandDailyPrayerTimes);
         WaqtiDailyPrayerTimesEntityType.CreateAnnotations(waqtiDailyPrayerTimes);
+        BackendCacheEntryEntityType.CreateAnnotations(backendCacheEntry);
         MawaqitMosqueDailyPrayerTimesEntityType.CreateAnnotations(mawaqitMosqueDailyPrayerTimes);
         MyMosqMosqueDailyPrayerTimesEntityType.CreateAnnotations(myMosqMosqueDailyPrayerTimes);
         FavoritePlaceEntityType.CreateAnnotations(favoritePlace);

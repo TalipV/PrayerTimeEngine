@@ -1,18 +1,15 @@
 namespace PrayerTimeEngine.Api.Hosting;
 
-/// <summary>Settings of the API (section "Api", e.g. environment variable <c>Api__AppKey</c>).</summary>
+/// <summary>Settings of the API (section "Api", e.g. environment variable <c>Api__AdminPassword</c>).</summary>
 public class ApiOptions
 {
     public const string SectionName = "Api";
 
-    /// <summary>
-    /// If set, every request must send it as X-App-Key together with a PrayerTimeEngine User-Agent, as
-    /// with the Cloudflare Worker. The app sends <c>AppApiKeys.Backend</c>.
-    /// </summary>
-    public string? AppKey { get; set; }
+    /// <summary>Password of the admin page (<c>/admin</c>) for the access tokens; without it nobody can log in.</summary>
+    public string? AdminPassword { get; set; }
 
-    /// <summary>Requests per client IP and minute.</summary>
-    public int RequestsPerMinute { get; set; } = 60;
+    /// <summary>Requests per client IP and minute. One view of a day in the app takes up to about 15.</summary>
+    public int RequestsPerMinute { get; set; } = 300;
 
     /// <summary>
     /// The Acaroğlu provider is locked behind a password in the app; the API offers it only if this is

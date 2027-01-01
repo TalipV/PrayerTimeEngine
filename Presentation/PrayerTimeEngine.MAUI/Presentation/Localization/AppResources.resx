@@ -775,4 +775,19 @@ Neu: {1}</value>
     <value>Version überspringen</value>
     <comment>Button: do not tell me about this version again</comment>
   </data>
+  <data name="Token_Title" xml:space="preserve">
+    <value>Zugangstoken eingeben</value>
+  </data>
+  <data name="Token_Text" xml:space="preserve">
+    <value>Diese App braucht ein persönliches Token, um Orte und Gebetszeiten zu laden. Du bekommst es direkt vom Entwickler der App.</value>
+  </data>
+  <data name="Token_Placeholder" xml:space="preserve">
+    <value>api_…</value>
+  </data>
+  <data name="Token_Continue" xml:space="preserve">
+    <value>Weiter</value>
+  </data>
+  <data name="Token_Invalid" xml:space="preserve">
+    <value>Dieses Token ist ungültig, abgelaufen oder gesperrt.</value>
+  </data>
 </root>

@@ -688,4 +688,19 @@ New: {1}</value>
   <data name="UpdateCheck_SkipVersion" xml:space="preserve">
     <value>Skip version</value>
   </data>
+  <data name="Token_Title" xml:space="preserve">
+    <value>Enter your access token</value>
+  </data>
+  <data name="Token_Text" xml:space="preserve">
+    <value>This app needs a personal token to load places and prayer times. You get it directly from the developer of the app.</value>
+  </data>
+  <data name="Token_Placeholder" xml:space="preserve">
+    <value>api_…</value>
+  </data>
+  <data name="Token_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Token_Invalid" xml:space="preserve">
+    <value>This token is invalid, expired or blocked.</value>
+  </data>
 </root>

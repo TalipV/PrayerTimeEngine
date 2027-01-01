@@ -2,8 +2,7 @@
 
   <!--
     ONION ring 4 (presentation), next to the MAUI app: the backend as an ASP.NET Core web API.
-    It hosts the same engine as the app (Application + Infrastructure) and answers the place look ups
-    with the same routes and JSON as the Cloudflare Worker in Server/Api.
+    It hosts the engine (Application + Infrastructure); the app gets all places and times from here.
   -->
 
   <PropertyGroup>

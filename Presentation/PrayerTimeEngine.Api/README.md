@@ -5,8 +5,7 @@ Application and Infrastructure. Meant for a small server (e.g. a VPS) running 24
 
 ## Routes
 
-Place look ups, with the same routes, parameters and JSON as the Cloudflare Worker in `Server/Api`
-(the app can use either by changing `AppConfig.BACKEND_BASE_URL`):
+The app gets every place and prayer time from here (`AppConfig.BACKEND_BASE_URL`). Place look ups:
 
 | Route | Answer | Cached for |
 |---|---|---|
@@ -19,9 +18,18 @@ Prayer times (stateless: the caller sends place and settings, no profiles):
 
 | Route | Answer |
 |---|---|
+| `GET /v1/access` | 204 if the token is valid |
+| `POST /v1/location-data` | what a provider needs to know about a place (`{ provider, place }` → `{ locationData }`, null if it does not know the place) |
 | `POST /v1/prayer-times/dynamic` | times of one provider for one day and place |
+| `GET /v1/mosques/{Mawaqit\|MyMosq}?id=` | identifier and name of a mosque |
 | `GET /v1/prayer-times/mosque/{Mawaqit\|MyMosq}/{externalId}?date=yyyy-MM-dd` | times of a mosque |
-| `GET /health` | `Healthy` (no app key needed) |
+| `GET /health` | `Healthy` (no token needed) |
+| `/admin` | web page to manage the access tokens (user name `admin` and the password below) |
+
+Every `/v1` request needs an access token in the header `X-App-Key`. A token opens only its own area
+(`ApiArea`; so far only PrayerTimeEngine), and each area has its own tab on `/admin`. Tokens are created there,
+where their last valid day (UTC) can be changed and they can be switched off and on. A token is shown
+only once: the file with the tokens (`<database>.tokens.json`, next to the database) holds hashes.
 
 Example body of `/v1/prayer-times/dynamic` (`place` as the place look ups return it, plus the IANA
 time zone; `configurations` are the app's settings per time, `$type` as in the app's export):
@@ -39,13 +47,17 @@ time zone; `configurations` are the app's settings per time, `$type` as in the a
 }
 ```
 
+Instead of `place`, the answer of `/v1/location-data` can be sent as `locationData` together with
+`timezone`; that saves the look up (the app does this).
+
 Answer: `{ "provider": "Fazilet", "date": "2026-12-20", "timezone": "Europe/Vienna",
 "times": [ { "timeType": "FajrEnd", "time": "2026-12-20T07:52:00+01:00" }, ... ] }`. The minute
 adjustments are applied; the simple times the app derives itself (e.g. `DuhaQuarterOfDay`) are not
 part of this route yet.
 
-Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing app key, 403 Acaroğlu switched
-off, 404 not found, 429 too many requests (with `Retry-After`), 502/504 failure of a service behind.
+Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing, expired or disabled token, 403 Acaroğlu switched
+off, 404 not found or no times for that day, 429 too many requests (with `Retry-After`), 502/503/504 failure
+of a service behind.
 
 ## Settings
 
@@ -54,8 +66,8 @@ Environment variables (or `appsettings.json`):
 | Variable | Meaning | Default |
 |---|---|---|
 | `LocationIQ__ApiKey` | LocationIQ key (required) | – |
-| `Api__AppKey` | if set: every `/v1` request needs it as `X-App-Key` plus a `PrayerTimeEngine/<version>` User-Agent (the app's `AppApiKeys.Backend`) | off |
-| `Api__RequestsPerMinute` | rate limit per client IP | 60 |
+| `Api__AdminPassword` | password of `/admin`; without it nobody can log in there | – |
+| `Api__RequestsPerMinute` | rate limit per client IP | 300 |
 | `Api__EnableAcaroglu` | offer the Acaroğlu provider (locked behind a password in the app) | false |
 | `Api__DatabasePath` | SQLite file with the providers' caches | `prayertimeengine-api.db` (container: `/data/...`) |
 
@@ -87,7 +99,7 @@ services:
     restart: unless-stopped
     environment:
       LocationIQ__ApiKey: ${LOCATIONIQ_API_KEY}
-      Api__AppKey: Sd-kyuTvn5WYfkOFFcFfwOhOTj3VWWvx
+      Api__AdminPassword: ${ADMIN_PASSWORD}
     volumes:
       - api-data:/data
   caddy:
@@ -120,4 +132,4 @@ deletes the providers' cached times older than 3 days from the database, as the 
 ## Tests
 
 `tests/PrayerTimeEngine.Api.Tests` runs the API in memory (`WebApplicationFactory`) with LocationIQ
-and the providers replaced; the place tests use the same LocationIQ answers as the Worker's tests.
+and the providers replaced; the place tests use recorded LocationIQ answers.

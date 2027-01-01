@@ -10,7 +10,7 @@ using PrayerTimeEngine.Core.Domain.PlaceManagement.Models;
 namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Services;
 
 /// <summary>
-/// Prayer times calculated on the device after the dissertation of Harun Acaroğlu (see
+/// Prayer times calculated on the server itself after the dissertation of Harun Acaroğlu (see
 /// <see cref="AcarogluCalculator"/>). No web service is involved in the calculation itself; only the
 /// outline and the heights of the city are looked up once per place.
 /// </summary>

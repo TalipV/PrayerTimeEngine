@@ -12,8 +12,8 @@ using Refit;
 namespace PrayerTimeEngine.Core.Tests.Unit.Domain.PlaceManagement;
 
 /// <summary>
-/// The place service only copies the answers of the place API (Server/Api) into the app's models.
-/// Filtering and converting the LocationIQ answers is tested in Server/Api/test.
+/// The place service only copies the answers of the place API into the app's models.
+/// Filtering and converting the LocationIQ answers is tested in PlaceEndpointTests.
 /// </summary>
 public class PlaceServiceTests : BaseTest
 {

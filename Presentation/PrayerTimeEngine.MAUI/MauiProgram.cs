@@ -7,6 +7,7 @@ using Plugin.Maui.DebugRainbows;
 using PrayerTimeEngine.Core.Application;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Infrastructure;
+using PrayerTimeEngine.Presentation.Pages.ApiToken;
 using PrayerTimeEngine.Presentation.Pages.DatabaseTables;
 using PrayerTimeEngine.Presentation.Pages.LogViewer;
 using PrayerTimeEngine.Presentation.Pages.Main;
@@ -161,7 +162,6 @@ public static class MauiProgram
                 // temp fix, these log too much for my taste
                 if (loggerFullName.StartsWith("Microsoft.EntityFrameworkCore")
                     || loggerFullName.StartsWith("System.Net.Http.HttpClient.Refit.Implementation.Generated")
-                    || loggerFullName.StartsWith("System.Net.Http.HttpClient.IMawaqitApiService")
                     || loggerFullName == "Microsoft.Extensions.Http.DefaultHttpClientFactory"
                     || loggerFullName == "Polly")
                 {
@@ -198,7 +198,7 @@ public static class MauiProgram
         // ONION inner rings — one call each. All persistence, HTTP/Refit, WebSocket and
         // orchestration wiring now lives in the Application/Infrastructure composition roots.
         serviceCollection.AddApplication();
-        serviceCollection.AddInfrastructure(AppConfig.DATABASE_PATH, AppConfig.BACKEND_BASE_URL, AppApiKeys.Backend);
+        serviceCollection.AddInfrastructure(AppConfig.DATABASE_PATH, AppConfig.BACKEND_BASE_URL);
 
         AddPresentationLayerServices(serviceCollection);
         AddPlatformSpecificServices(serviceCollection);
@@ -215,6 +215,7 @@ public static class MauiProgram
         serviceCollection.AddTransient<WelcomeService>();
         serviceCollection.AddSingleton<UpdateCheckService>();
 
+        serviceCollection.AddTransient<ApiTokenPage>();
         serviceCollection.AddTransient<MainPage>();
         serviceCollection.AddTransient<MainPageViewModel>();
         serviceCollection.AddTransient<PrayerTimeGraphicView>();

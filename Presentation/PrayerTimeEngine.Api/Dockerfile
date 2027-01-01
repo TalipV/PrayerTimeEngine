@@ -14,7 +14,8 @@ COPY Presentation/PrayerTimeEngine.Api/ Presentation/PrayerTimeEngine.Api/
 
 # global.json pins a workload set; the SDK refuses to evaluate projects until its manifests are there
 RUN dotnet workload update
-RUN dotnet publish Presentation/PrayerTimeEngine.Api/PrayerTimeEngine.Api.csproj -c Release -o /app
+# code style is checked by the normal builds; on Linux IDE0055 also fails files that pass on Windows
+RUN dotnet publish Presentation/PrayerTimeEngine.Api/PrayerTimeEngine.Api.csproj -c Release -o /app -p:EnforceCodeStyleInBuild=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app

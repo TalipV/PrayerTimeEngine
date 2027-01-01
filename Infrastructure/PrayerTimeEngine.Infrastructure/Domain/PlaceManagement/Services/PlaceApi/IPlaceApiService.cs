@@ -4,8 +4,8 @@ using Refit;
 namespace PrayerTimeEngine.Core.Domain.PlaceManagement.Services.PlaceApi;
 
 /// <summary>
-/// The app's own place API (Cloudflare Worker in <c>Server/Api</c>). It holds the LocationIQ key,
-/// converts the LocationIQ answers into these shapes and caches them for all users.
+/// The place look ups of the app's own API (Presentation/PrayerTimeEngine.Api). It holds the LocationIQ
+/// key, converts the LocationIQ answers into these shapes and caches them for all users.
 /// </summary>
 public interface IPlaceApiService
 {

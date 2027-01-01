@@ -9,33 +9,27 @@ using PrayerTimeEngine.Core.Tests.Common;
 namespace PrayerTimeEngine.Core.Tests.Live;
 
 /// <summary>
-/// Wires up the real Infrastructure adapters (incl. the HttpClient resilience pipeline the app uses),
-/// so the live tests call the external APIs exactly like the app does. The database is never touched.
+/// Wires up the real Infrastructure adapters (incl. the HttpClient resilience pipeline the server uses),
+/// so the live tests call the external APIs exactly like the server does. The database is never touched.
 /// </summary>
 public abstract class LiveApiTestBase : BaseTest
 {
     /// <summary>
-    /// The app's backend (Server/Api). Its address comes from the <c>BACKEND_BASE_URL</c>
-    /// environment variable (repository variable in the live-api-tests workflow); without it the tests
-    /// that go through the backend fail (see <see cref="RequireBackendBaseUrl"/>).
+    /// The LocationIQ key comes from the environment variable <c>LOCATIONIQ_API_KEY</c> (repository secret
+    /// in the live-api-tests workflow); without it the tests that need it fail.
     /// </summary>
-    protected static string? BackendBaseUrl { get; } =
-        Environment.GetEnvironmentVariable("BACKEND_BASE_URL") is { Length: > 0 } url ? url : null;
+    private static readonly string? s_locationIQApiKey = Environment.GetEnvironmentVariable("LOCATIONIQ_API_KEY");
 
-    /// <summary>Fails the test with a clear message if the backend's address is not configured.</summary>
-    protected static void RequireBackendBaseUrl()
+    /// <summary>Fails the test with a clear message if the LocationIQ key is not configured.</summary>
+    protected static void RequireLocationIQApiKey()
     {
-        BackendBaseUrl.Should().NotBeNull(
-            "the place look ups run through the app's backend, whose address comes from the BACKEND_BASE_URL environment variable");
+        s_locationIQApiKey.Should().NotBeNullOrEmpty("the key comes from the LOCATIONIQ_API_KEY environment variable");
     }
 
     protected ServiceProvider ServiceProvider { get; } = CreateServiceProvider(serviceCollection =>
     {
         serviceCollection.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         serviceCollection.AddSingleton(Substitute.For<ISystemInfoService>());
-        serviceCollection.AddInfrastructure(
-            databasePath: ":memory:",
-            backendBaseUrl: BackendBaseUrl ?? "http://backend.invalid/",
-            backendApiKey: Environment.GetEnvironmentVariable("BACKEND_API_KEY") ?? "Sd-kyuTvn5WYfkOFFcFfwOhOTj3VWWvx"); // AppApiKeys.Backend
+        serviceCollection.AddInfrastructureWithLocationIQ(databasePath: ":memory:", s_locationIQApiKey ?? "");
     });
 }

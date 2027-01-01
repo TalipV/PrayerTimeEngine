@@ -522,6 +522,20 @@ public class DynamicPrayerTimeProviderManager(
         }
     }
 
+    public async Task ForgetFailures(CancellationToken cancellationToken)
+    {
+        foreach (Profile profile in await profileService.GetProfiles(cancellationToken).ConfigureAwait(false))
+        {
+            locationLookupStatusStore.Clear(profile.ID);
+        }
+
+        _failureStateByRequest.Clear();
+
+        // the cached results contain the failures as well
+        _cachedCurrentDaySetByProfileID.Clear();
+        _cachedOtherDaySetByProfileID.Clear();
+    }
+
     private LocationDataMissingException CreateLocationDataMissingException(DynamicProfile profile, EDynamicPrayerTimeProviderType provider)
     {
         LocationLookupStatus? status = locationLookupStatusStore.Get(profile.ID, provider);

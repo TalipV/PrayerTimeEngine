@@ -9,6 +9,7 @@ using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Fazilet.Models.E
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models.Entities;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Semerkand.Models.Entities;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Waqti.Models.Entities;
+using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.Mawaqit.Models.Entities;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.MyMosq.Models.Entities;
 using PrayerTimeEngine.Core.Domain.PlaceManagement.Models;
@@ -48,8 +49,13 @@ public class AppDbContext(
     public DbSet<MawaqitMosqueDailyPrayerTimes> MawaqitPrayerTimes { get; set; }
     public DbSet<MyMosqMosqueDailyPrayerTimes> MyMosqPrayerTimes { get; set; }
 
+    /// <summary>Only used by the app; the tables of the providers above are only filled on the server.</summary>
+    public DbSet<BackendCacheEntry> BackendCacheEntries { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<BackendCacheEntry>().HasIndex(x => x.RequestKey);
+
         modelBuilder
             .Entity<ProfileTimeConfig>()
             .HasOne(x => x.Profile)

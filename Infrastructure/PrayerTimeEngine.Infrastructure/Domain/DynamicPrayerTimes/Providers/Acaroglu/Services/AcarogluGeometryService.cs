@@ -12,7 +12,7 @@ namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Ser
 
 /// <summary>
 /// Outline of the city from OpenStreetMap (through LocationIQ, which runs the Nominatim software the
-/// dissertation uses; the app asks its own place API in Server/Api, which asks LocationIQ) and
+/// dissertation uses; asked through LocationIQ) and
 /// elevations from the Open-Meteo elevation API (Copernicus DEM).
 /// </summary>
 /// <remarks>

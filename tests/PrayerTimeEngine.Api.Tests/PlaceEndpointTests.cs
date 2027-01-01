@@ -8,10 +8,7 @@ using PrayerTimeEngine.Core.Tests.Common.TestData;
 
 namespace PrayerTimeEngine.Api.Tests;
 
-/// <summary>
-/// The place routes must answer exactly like the Cloudflare Worker (Server/Api/test/index.test.ts uses
-/// the same LocationIQ answers), so the app can switch between both by the base address.
-/// </summary>
+/// <summary>The shapes of the place routes are what the app reads, so they must not change.</summary>
 public sealed class PlaceEndpointTests : IDisposable
 {
     private readonly ApiFactory _factory = new();
@@ -35,7 +32,7 @@ public sealed class PlaceEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_LocationIQPlaces_AnswersTheWorkersShape()
+    public async Task Search_LocationIQPlaces_AnswersTheAppsShape()
     {
         // ARRANGE
         _factory.LocationIQ.GetPlacesAsync("en", "venloer str. 160, köln", "test-locationiq-key", Arg.Any<CancellationToken>())
@@ -200,27 +197,6 @@ public sealed class PlaceEndpointTests : IDisposable
 
         // ASSERT
         error.GetProperty("error").GetString().Should().StartWith("Parameter");
-        _factory.LocationIQ.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Requests_WithoutAppKeyOrAppUserAgent_AreRejected()
-    {
-        // ARRANGE
-        HttpClient anonymous = _factory.CreateClient();
-        HttpClient wrongAgent = _factory.CreateClient();
-        wrongAgent.DefaultRequestHeaders.Add("X-App-Key", ApiFactory.AppKey);
-        wrongAgent.DefaultRequestHeaders.UserAgent.ParseAdd("curl/8.5.0");
-
-        // ACT
-        HttpResponseMessage withoutKey = await anonymous.GetAsync("/v1/timezone?lat=1&lon=1");
-        HttpResponseMessage withWrongAgent = await wrongAgent.GetAsync("/v1/timezone?lat=1&lon=1");
-        HttpResponseMessage health = await anonymous.GetAsync("/health");
-
-        // ASSERT
-        withoutKey.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        withWrongAgent.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        health.StatusCode.Should().Be(HttpStatusCode.OK);
         _factory.LocationIQ.ReceivedCalls().Should().BeEmpty();
     }
 

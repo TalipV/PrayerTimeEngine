@@ -14,7 +14,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261120181543_AddWaqtiPrayerTimes";
+    public override string LastMigrationId => "20270101172200_AddBackendCache";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,6 +339,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ID");
 
                 b.ToTable("WaqtiPrayerTimes");
+            });
+
+        modelBuilder.Entity("PrayerTimeEngine.Core.Domain.Models.BackendCacheEntry", b =>
+            {
+                b.Property<int>("ID")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Answer")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("InsertInstant")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RequestKey")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("ID");
+
+                b.HasIndex("RequestKey");
+
+                b.ToTable("BackendCacheEntries");
             });
 
         modelBuilder.Entity("PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers.Mawaqit.Models.Entities.MawaqitMosqueDailyPrayerTimes", b =>
