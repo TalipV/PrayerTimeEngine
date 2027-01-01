@@ -19,6 +19,30 @@ public sealed record DynamicPrayerTimesRequest(
     BaseLocationData? LocationData = null,
     string? Timezone = null);
 
+/// <summary>
+/// All times of a profile of the app in one request, for other programs such as Home Assistant. The app
+/// creates this body, see <c>HomeAssistantExporter</c>.
+/// </summary>
+/// <param name="Timezone">IANA name.</param>
+/// <param name="LocationData">What each used provider needs to know about the place (answer of <c>/v1/location-data</c>).</param>
+/// <param name="Configurations">The settings of all times, of any provider; those of derived times have the source "None".</param>
+/// <param name="Date">yyyy-MM-dd; today in the time zone if missing.</param>
+public sealed record ProfilePrayerTimesRequest(
+    string Timezone,
+    List<BaseLocationData> LocationData,
+    List<GenericSettingConfiguration> Configurations,
+    string? Date = null);
+
+/// <summary>
+/// <paramref name="Times"/> by name of the time (e.g. "FajrStart"), with offset. Times of a provider that
+/// failed are missing, <paramref name="Errors"/> says why.
+/// </summary>
+public sealed record ProfilePrayerTimesResponse(
+    string Date,
+    string Timezone,
+    Dictionary<string, string> Times,
+    List<string> Errors);
+
 /// <summary>The known times of one day, from which the derived times (e.g. the middle of the night) follow.</summary>
 public sealed record DerivedPrayerTimesRequest(
     string Timezone,

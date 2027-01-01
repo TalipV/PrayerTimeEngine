@@ -36,6 +36,11 @@ internal sealed record BackendDerivedTimesRequestDTO(
     List<BackendPrayerTimeDTO> Times,
     List<GenericSettingConfiguration> Configurations);
 
+internal sealed record BackendProfileTimesRequestDTO(
+    string Timezone,
+    List<BaseLocationData> LocationData,
+    List<GenericSettingConfiguration> Configurations);
+
 internal sealed record BackendAccessDTO(string AnswersVersion);
 
 internal sealed record BackendPrayerTimesDTO(List<BackendPrayerTimeDTO> Times)

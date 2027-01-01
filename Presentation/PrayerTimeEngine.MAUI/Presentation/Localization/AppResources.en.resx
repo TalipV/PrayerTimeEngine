@@ -228,6 +228,15 @@
   <data name="Menu_ImportConfiguration" xml:space="preserve">
     <value>Import configuration</value>
   </data>
+  <data name="Menu_CopyHomeAssistant" xml:space="preserve">
+    <value>Copy for Home Assistant</value>
+  </data>
+  <data name="Menu_HomeAssistantCopied" xml:space="preserve">
+    <value>The configuration for this profile was copied. Paste it into the file configuration.yaml in Home Assistant and replace {0} with a token.
+
+It contains the place of the profile. If you change something here, copy it again.</value>
+    <comment>{0}: the placeholder in the copied text</comment>
+  </data>
   <data name="Menu_SectionTechnical" xml:space="preserve">
     <value>Technical</value>
   </data>

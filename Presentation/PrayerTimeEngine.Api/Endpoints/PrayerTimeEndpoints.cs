@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -10,6 +11,7 @@ using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers;
+using PrayerTimeEngine.Core.Domain.Models;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Models;
 using PrayerTimeEngine.Core.Domain.MosquePrayerTimes.Providers;
@@ -35,6 +37,7 @@ public static partial class PrayerTimeEndpoints
         app.MapGet("/v1/mosques/{provider}", GetMosqueAsync);
         app.MapPost("/v1/prayer-times/derived", GetDerivedPrayerTimesAsync);
         app.MapPost("/v1/prayer-times/dynamic", GetDynamicPrayerTimesAsync);
+        app.MapPost("/v1/prayer-times/profile", GetProfilePrayerTimesAsync);
         app.MapGet("/v1/prayer-times/mosque/{provider}/{externalId}", GetMosquePrayerTimesAsync);
     }
 
@@ -169,11 +172,7 @@ public static partial class PrayerTimeEndpoints
         }
 
         IDynamicPrayerTimeProvider provider = providerFactory.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(request.Provider);
-        List<ETimeType> unsupported = [.. configurations.Select(x => x.TimeType).Where(provider.GetUnsupportedTimeTypes().Contains)];
-        if (unsupported.Count > 0)
-        {
-            throw new BadRequestException($"{request.Provider} does not offer: {string.Join(", ", unsupported)}");
-        }
+        CheckTimeTypes(provider, request.Provider, configurations);
 
         BaseLocationData? locationData = request.LocationData
             ?? await provider.GetLocationInfo(ToProfilePlace(request.Place!, zone, date), cancellationToken).ConfigureAwait(false);
@@ -182,17 +181,117 @@ public static partial class PrayerTimeEndpoints
             return ErrorResponses.Create(StatusCodes.Status404NotFound, $"{request.Provider} knows no location for this place");
         }
 
-        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times = await provider
-            .GetPrayerTimesAsync(date.AtStartOfDayInZone(zone), locationData, configurations, cancellationToken)
-            .ConfigureAwait(false);
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times =
+            await GetAdjustedTimesAsync(provider, date.AtStartOfDayInZone(zone), locationData, configurations, cancellationToken).ConfigureAwait(false);
 
-        // the minute adjustment of each setting, as in DynamicPrayerTimeProviderManager
         List<PrayerTimeOutput> output = [.. times
-            .Select(x => (x.TimeType, Time: x.ZonedDateTime.PlusMinutes(configurations.First(c => c.TimeType == x.TimeType).MinuteAdjustment)))
             .OrderBy(x => x.TimeType)
-            .Select(x => new PrayerTimeOutput(x.TimeType.ToString(), s_timePattern.Format(x.Time.ToOffsetDateTime())))];
+            .Select(x => new PrayerTimeOutput(x.TimeType.ToString(), s_timePattern.Format(x.ZonedDateTime.ToOffsetDateTime())))];
 
         return Results.Ok(new DynamicPrayerTimesResponse(request.Provider, s_datePattern.Format(date), zone.Id, output));
+    }
+
+    private static void CheckTimeTypes(IDynamicPrayerTimeProvider provider, EDynamicPrayerTimeProviderType providerType, List<GenericSettingConfiguration> configurations)
+    {
+        List<ETimeType> unsupported = [.. configurations.Select(x => x.TimeType).Where(provider.GetUnsupportedTimeTypes().Contains)];
+        if (unsupported.Count > 0)
+        {
+            throw new BadRequestException($"{providerType} does not offer: {string.Join(", ", unsupported)}");
+        }
+    }
+
+    /// <summary>The provider's times with the minute adjustment of each setting, as in DynamicPrayerTimeProviderManager.</summary>
+    private static async Task<List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)>> GetAdjustedTimesAsync(
+        IDynamicPrayerTimeProvider provider,
+        ZonedDateTime date,
+        BaseLocationData locationData,
+        List<GenericSettingConfiguration> configurations,
+        CancellationToken cancellationToken)
+    {
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times =
+            await provider.GetPrayerTimesAsync(date, locationData, configurations, cancellationToken).ConfigureAwait(false);
+
+        return [.. times.Select(x => (x.TimeType, x.ZonedDateTime.PlusMinutes(configurations.First(c => c.TimeType == x.TimeType).MinuteAdjustment)))];
+    }
+
+    internal static async Task<IResult> GetProfilePrayerTimesAsync(
+        ProfilePrayerTimesRequest request,
+        IDynamicPrayerTimeProviderFactory providerFactory,
+        IDerivedTimeService derivedTimeService,
+        ISystemInfoService systemInfoService,
+        IOptions<ApiOptions> options,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        DateTimeZone zone = ReadTimeZone(request.Timezone, "timezone");
+        LocalDate date = request.Date is null ? systemInfoService.GetCurrentInstant().InZone(zone).Date : ParseDate(request.Date);
+        List<GenericSettingConfiguration> configurations = request.Configurations ?? [];
+        ILookup<bool, GenericSettingConfiguration> configurationsByIsDerived = configurations.ToLookup(x => x.Source == EDynamicPrayerTimeProviderType.None);
+        List<IGrouping<EDynamicPrayerTimeProviderType, GenericSettingConfiguration>> providers = [.. configurationsByIsDerived[false].GroupBy(x => x.Source)];
+        if (providers.Count == 0)
+        {
+            throw new BadRequestException("Field 'configurations' needs at least one time of a provider");
+        }
+
+        foreach (IGrouping<EDynamicPrayerTimeProviderType, GenericSettingConfiguration> provider in providers)
+        {
+            if (CheckProvider(provider.Key, options.Value) is IResult refusal)
+            {
+                return refusal;
+            }
+        }
+
+        // a provider that fails costs only its own times, as in the app
+        List<Exception> failures = [];
+        List<string> errors = [];
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)>[] timesByProvider = await Task.WhenAll(providers.Select(async group =>
+        {
+            try
+            {
+                BaseLocationData locationData = request.LocationData?.Find(x => x.Source == group.Key)
+                    ?? throw new BadRequestException($"Field 'locationData' has nothing for {group.Key}");
+                IDynamicPrayerTimeProvider provider = providerFactory.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(group.Key);
+                CheckTimeTypes(provider, group.Key, [.. group]);
+                return await GetAdjustedTimesAsync(provider, date.AtStartOfDayInZone(zone), locationData, [.. group], cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                lock (failures)
+                {
+                    failures.Add(exception);
+                    errors.Add(exception switch
+                    {
+                        BadRequestException or PrayerTimesNotAvailableForDateException => exception.Message,
+                        _ when ExternalServiceException.FindIn(exception) is ExternalServiceException external => $"{external.ServiceName}: {external.Failure}",
+                        _ => $"{group.Key}: internal error",
+                    });
+                }
+
+                return [];
+            }
+        })).ConfigureAwait(false);
+
+        if (failures.Count == providers.Count)
+        {
+            // nothing to show: answered (and logged) like the failure of a single provider
+            ExceptionDispatchInfo.Throw(failures[0]);
+        }
+
+        foreach (Exception failure in failures)
+        {
+            loggerFactory.CreateLogger(typeof(PrayerTimeEndpoints)).LogWarning(failure, "A provider failed for a profile");
+        }
+
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times = [.. timesByProvider.SelectMany(x => x)];
+        times.AddRange(await derivedTimeService.GetDerivedTimesAsync(times, [.. configurationsByIsDerived[true]], cancellationToken).ConfigureAwait(false));
+
+        Dictionary<string, string> output = [];
+        foreach ((ETimeType timeType, ZonedDateTime time) in times.OrderBy(x => x.TimeType))
+        {
+            output[timeType.ToString()] = s_timePattern.Format(time.ToOffsetDateTime());
+        }
+
+        return Results.Ok(new ProfilePrayerTimesResponse(s_datePattern.Format(date), zone.Id, output, errors));
     }
 
     internal static async Task<IResult> GetMosquePrayerTimesAsync(

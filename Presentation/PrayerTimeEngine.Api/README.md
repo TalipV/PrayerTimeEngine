@@ -22,6 +22,7 @@ Prayer times (stateless: the caller sends place and settings, no profiles):
 | `POST /v1/prayer-times/derived` | times that follow from the others of a day (middle and thirds of the night, ...): `{ timezone, times, configurations }` → `{ times }` |
 | `POST /v1/location-data` | what a provider needs to know about a place (`{ provider, place }` → `{ locationData }`, null if it does not know the place) |
 | `POST /v1/prayer-times/dynamic` | times of one provider for one day and place |
+| `POST /v1/prayer-times/profile` | all times of a whole profile in one request, for other programs (see below) |
 | `GET /v1/mosques/{Mawaqit\|MyMosq}?id=` | identifier and name of a mosque |
 | `GET /v1/prayer-times/mosque/{Mawaqit\|MyMosq}/{externalId}?date=yyyy-MM-dd` | times of a mosque |
 | `GET /health` | `Healthy` (no token needed) |
@@ -56,6 +57,30 @@ Answer: `{ "provider": "Fazilet", "date": "2026-12-20", "timezone": "Europe/Vien
 "times": [ { "timeType": "FajrEnd", "time": "2026-12-20T07:52:00+01:00" }, ... ] }`. The minute
 adjustments are applied; derived times (e.g. `DuhaQuarterOfDay`) come from
 `/v1/prayer-times/derived`.
+
+### Other programs, e.g. Home Assistant
+
+`POST /v1/prayer-times/profile` returns what the app shows for a profile: times of several providers, minute
+adjustments and derived times. The app creates the request (menu, "Für Home Assistant kopieren": a block for
+`configuration.yaml`, only the token has to be put in), so nobody has to write the body by hand:
+
+```json
+{
+  "timezone": "Europe/Vienna",
+  "locationData": [ { "$type": "FaziletLocationData", "countryName": "Avusturya", "cityName": "Innsbruck" } ],
+  "configurations": [
+    { "$type": "GenericConfig", "timeType": "FajrEnd", "source": "Fazilet", "minuteAdjustment": 2 },
+    { "$type": "GenericConfig", "timeType": "DhuhrStart", "source": "Fazilet" },
+    { "$type": "GenericConfig", "timeType": "DuhaEnd", "minuteAdjustment": -20 }
+  ]
+}
+```
+
+`date` (yyyy-MM-dd) is optional, without it today in that time zone. Settings without `source` are those of derived times.
+
+Answer: `{ "date": "2027-01-02", "timezone": "Europe/Vienna", "times": { "FajrEnd": "2027-01-02T08:03:00+01:00", ... },
+"errors": [] }`. If a provider fails, its times are missing and `errors` says why; only if all fail, the
+request fails. Such requests stay in other programs for years: keep accepting this body.
 
 The app sends its version as `X-App-Version`. Is it older than `ApiArea.MinimumAppVersion`, every request
 is answered with 426 and the app shows only a page that asks for the update. Raise that version only

@@ -3,6 +3,7 @@ using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Storage;
 using Microsoft.Extensions.Logging;
 using PrayerTimeEngine.Core.Common;
+using PrayerTimeEngine.Core.Domain.ApiAccess;
 using PrayerTimeEngine.Core.Domain.ConfigurationManagement;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Acaroglu.Interfaces;
 using PrayerTimeEngine.Core.Domain.ProfileManagement.Models.Entities;
@@ -27,6 +28,7 @@ internal class MainPageOptionsMenuService(
         ISystemInfoService systemInfoService,
         IMosqueShareTarget mosqueShareTarget,
         IAcarogluAccessService acarogluAccessService,
+        IHomeAssistantExporter homeAssistantExporter,
         ILogger<MainPageOptionsMenuService> logger
     )
 {
@@ -44,6 +46,7 @@ internal class MainPageOptionsMenuService(
         GoldPrices,
         ExportConfiguration,
         ImportConfiguration,
+        CopyHomeAssistantConfiguration,
         ShowLogs,
         ShowDatabaseTables,
         SaveDatabaseFile,
@@ -122,11 +125,19 @@ internal class MainPageOptionsMenuService(
             new(nameof(EOptionsMenuAction.Qiblah), AppResources.Menu_Qiblah),
             new(nameof(EOptionsMenuAction.GoldPrices), AppResources.Menu_GoldPrices),
         ]));
-        sections.Add(new(AppResources.Menu_SectionConfiguration,
+
+        List<OptionsMenuItem> configurationItems =
         [
             new(nameof(EOptionsMenuAction.ExportConfiguration), AppResources.Menu_ExportConfiguration),
             new(nameof(EOptionsMenuAction.ImportConfiguration), AppResources.Menu_ImportConfiguration),
-        ]));
+        ];
+
+        if (viewModel.CurrentProfile is DynamicProfile)
+        {
+            configurationItems.Add(new(nameof(EOptionsMenuAction.CopyHomeAssistantConfiguration), AppResources.Menu_CopyHomeAssistant));
+        }
+
+        sections.Add(new(AppResources.Menu_SectionConfiguration, configurationItems));
         sections.Add(new(AppResources.Menu_SectionTechnical,
         [
             new(nameof(EOptionsMenuAction.ShowLogs), AppResources.Menu_ShowLogs),
@@ -198,6 +209,21 @@ internal class MainPageOptionsMenuService(
             logger.LogError(exception, "Error while creating a mosque profile from a shared text");
             toastMessageService.ShowError(exception.Message);
         }
+    }
+
+    private async Task CopyHomeAssistantConfiguration()
+    {
+        if (viewModel.CurrentProfile is not DynamicProfile { PlaceInfo: not null } profile)
+        {
+            toastMessageService.Show(AppResources.MainPage_LocationUnknownShort);
+            return;
+        }
+
+        await Clipboard.Default.SetTextAsync(homeAssistantExporter.CreateConfiguration(profile, LocalizedNames.GetFullTimeTypeName));
+        await page.DisplayAlertAsync(
+            AppResources.Menu_CopyHomeAssistant,
+            string.Format(AppResources.Menu_HomeAssistantCopied, IHomeAssistantExporter.TokenPlaceholder),
+            AppResources.Common_Ok);
     }
 
     public async Task OpenOptionsMenu()
@@ -300,6 +326,10 @@ internal class MainPageOptionsMenuService(
 
                 case EOptionsMenuAction.ImportConfiguration:
                     await ImportConfiguration(cancellationToken);
+                    break;
+
+                case EOptionsMenuAction.CopyHomeAssistantConfiguration:
+                    await CopyHomeAssistantConfiguration();
                     break;
 
                 case EOptionsMenuAction.ShowLogs:

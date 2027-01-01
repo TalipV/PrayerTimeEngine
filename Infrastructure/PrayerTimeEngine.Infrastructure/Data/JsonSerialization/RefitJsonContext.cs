@@ -40,6 +40,7 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 [JsonSerializable(typeof(BackendPrayerTimesRequestDTO))]
 [JsonSerializable(typeof(BackendPrayerTimesDTO))]
 [JsonSerializable(typeof(BackendDerivedTimesRequestDTO))]
+[JsonSerializable(typeof(BackendProfileTimesRequestDTO))]
 [JsonSerializable(typeof(BackendAccessDTO))]
 [JsonSerializable(typeof(BackendMosqueDTO))]
 [JsonSerializable(typeof(BackendMosqueTimesDTO))]

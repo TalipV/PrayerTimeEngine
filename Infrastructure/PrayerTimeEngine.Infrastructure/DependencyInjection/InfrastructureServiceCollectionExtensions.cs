@@ -126,6 +126,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IPrayerTimeCacheCleaner>(sp => sp.GetRequiredService<BackendCacheRepository>());
         services.AddSingleton<IApiAccessService, ApiAccessService>();
         services.AddTransient<IDerivedTimeService, BackendDerivedTimeService>();
+        services.AddTransient<IHomeAssistantExporter>(sp => ActivatorUtilities.CreateInstance<HomeAssistantExporter>(sp, backendBaseUrl));
         services.AddTransient<IDynamicPrayerTimeProviderFactory, BackendDynamicPrayerTimeProviderFactory>();
         services.AddTransient<IMosquePrayerTimeProviderFactory, BackendMosquePrayerTimeProviderFactory>();
 
