@@ -17,6 +17,7 @@ namespace PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Management;
 
 public class DynamicPrayerTimeProviderManager(
         IDynamicPrayerTimeProviderFactory prayerTimeServiceFactory,
+        IDerivedTimeService derivedTimeService,
         IProfileService profileService,
         ILocationLookupStatusStore locationLookupStatusStore,
         ISystemInfoService systemInfoService,
@@ -67,6 +68,8 @@ public class DynamicPrayerTimeProviderManager(
         int ProfileID,
         long ProfileVersion,
         LocalDate Date);
+
+    private static readonly ETimeType[] s_configurableDerivedTimeTypes = [ETimeType.DuhaEnd, ETimeType.MaghribSufficientTime];
 
     private sealed class ProviderFailureState
     {
@@ -203,12 +206,54 @@ public class DynamicPrayerTimeProviderManager(
             targetSet.SetSpecificPrayerTimeDateTime(type, time);
         }
 
-        foreach ((ETimeType type, ZonedDateTime? time) in CalculateSimpleTypes(profile, targetSet))
+        if (prayerTimes.Count == 0)
+        {
+            return calculationErrors;
+        }
+
+        // the provider "None" stands for the derived times, which belong to no provider
+        ComplexCalculationResult derivedTimes = await CalculateDerivedTypes(
+            new ProviderRequestKey(EDynamicPrayerTimeProviderType.None, profile.ID, profileVersion, date.Date), profile, prayerTimes, ct).ConfigureAwait(false);
+
+        foreach ((ETimeType type, ZonedDateTime time) in derivedTimes.PrayerTimes)
         {
             targetSet.SetSpecificPrayerTimeDateTime(type, time);
         }
 
-        return calculationErrors;
+        return derivedTimes.CalculationError is null ? calculationErrors : [.. calculationErrors, derivedTimes.CalculationError];
+    }
+
+    /// <summary>A failure only costs the derived times; the times of the providers stay.</summary>
+    private async Task<ComplexCalculationResult> CalculateDerivedTypes(
+        ProviderRequestKey requestKey,
+        DynamicProfile profile,
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> prayerTimes,
+        CancellationToken cancellationToken)
+    {
+        List<GenericSettingConfiguration> configs =
+            [.. s_configurableDerivedTimeTypes.Select(x => profileService.GetTimeConfig(profile, x)).Where(x => x is not null)];
+
+        if (TryGetActiveBackoff(requestKey, out Exception? lastException))
+        {
+            return new ComplexCalculationResult([], CreateCalculationError(requestKey, configs, lastException));
+        }
+
+        try
+        {
+            List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> derivedTimes =
+                await derivedTimeService.GetDerivedTimesAsync(prayerTimes, configs, cancellationToken).ConfigureAwait(false);
+            RegisterSuccess(requestKey);
+            return new ComplexCalculationResult(derivedTimes, CalculationError: null);
+        }
+        catch (Exception exception) when (IsCausedByCancellation(exception, cancellationToken))
+        {
+            throw new OperationCanceledException("Prayer time calculation was canceled.", exception, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            RegisterFailure(requestKey, exception);
+            return new ComplexCalculationResult([], CreateCalculationError(requestKey, configs, exception));
+        }
     }
 
     private async Task CleanUpOldCacheData(CancellationToken cancellationToken)
@@ -522,7 +567,7 @@ public class DynamicPrayerTimeProviderManager(
         }
     }
 
-    public async Task ForgetFailures(CancellationToken cancellationToken)
+    public async Task ForgetResults(CancellationToken cancellationToken)
     {
         foreach (Profile profile in await profileService.GetProfiles(cancellationToken).ConfigureAwait(false))
         {
@@ -759,61 +804,6 @@ public class DynamicPrayerTimeProviderManager(
         }
 
         return false;
-    }
-
-    private IEnumerable<(ETimeType, ZonedDateTime?)> CalculateSimpleTypes(DynamicProfile dynamicProfile, DynamicPrayerTimesDay prayerTimeEntity)
-    {
-        if (prayerTimeEntity.Dhuhr?.Start is not null
-            && profileService.GetTimeConfig(dynamicProfile, ETimeType.DuhaEnd) is GenericSettingConfiguration duhaConfig
-            && duhaConfig.IsTimeShown)
-        {
-            yield return (
-                ETimeType.DuhaEnd,
-                prayerTimeEntity.Dhuhr.Start.Value.PlusMinutes(duhaConfig.MinuteAdjustment));
-        }
-
-        if (prayerTimeEntity.Maghrib?.Start is not null
-            && profileService.GetTimeConfig(dynamicProfile, ETimeType.MaghribSufficientTime) is GenericSettingConfiguration maghribSufficientTimeConfig
-            && maghribSufficientTimeConfig.IsTimeShown)
-        {
-            yield return (
-                ETimeType.MaghribSufficientTime,
-                prayerTimeEntity.Maghrib.Start.Value.PlusMinutes(maghribSufficientTimeConfig.MinuteAdjustment));
-        }
-
-        if (prayerTimeEntity.Asr?.End - prayerTimeEntity.Fajr?.Start is Duration dayDuration)
-        {
-            Duration quarterOfDayDuration = dayDuration / 4.0;
-            yield return (
-                ETimeType.DuhaQuarterOfDay,
-                prayerTimeEntity.Fajr.Start.Value + quarterOfDayDuration);
-
-            Duration halfOfDayDuration = dayDuration / 2.0;
-            yield return (
-                ETimeType.DuhaHalfOfDay,
-                prayerTimeEntity.Fajr.Start.Value + halfOfDayDuration);
-        }
-
-        if (prayerTimeEntity.Isha?.End - prayerTimeEntity.Maghrib?.Start is Duration nightDuration)
-        {
-            Duration thirdOfNightDuration = nightDuration / 3.0;
-
-            yield return (
-                ETimeType.IshaFirstThird,
-                prayerTimeEntity.Maghrib.Start.Value + thirdOfNightDuration);
-
-            Duration halfOfNightDuration = nightDuration / 2.0;
-
-            yield return (
-                ETimeType.IshaMidnight,
-                prayerTimeEntity.Maghrib.Start.Value + halfOfNightDuration);
-
-            Duration twoThirdsOfNightDuration = nightDuration * (2.0 / 3.0);
-
-            yield return (
-                ETimeType.IshaSecondThird,
-                prayerTimeEntity.Maghrib.Start.Value + twoThirdsOfNightDuration);
-        }
     }
 
     private static void ThrowIfConfigsHaveUnsupportedTimeTypes(

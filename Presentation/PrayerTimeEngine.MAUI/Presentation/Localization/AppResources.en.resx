@@ -703,4 +703,11 @@ New: {1}</value>
   <data name="Token_Invalid" xml:space="preserve">
     <value>This token is invalid, expired or blocked.</value>
   </data>
+  <data name="UpdateRequired_Title" xml:space="preserve">
+    <value>Update required</value>
+  </data>
+  <data name="UpdateRequired_Text" xml:space="preserve">
+    <value>Your version of the app ({0}) is too old for the server. Please install the new version to continue.</value>
+    <comment>{0} = installed version</comment>
+  </data>
 </root>

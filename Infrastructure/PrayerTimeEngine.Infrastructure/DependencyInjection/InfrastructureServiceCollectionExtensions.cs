@@ -65,13 +65,15 @@ public static class InfrastructureServiceCollectionExtensions
     /// (Presentation/PrayerTimeEngine.Api). No other service is registered here on purpose.
     /// </summary>
     /// <param name="backendBaseUrl">Address of that API. The token comes from <c>IApiAccessService</c>.</param>
+    /// <param name="appVersion">Sent to the API, which refuses versions that are too old for it.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string databasePath,
-        string backendBaseUrl)
+        string backendBaseUrl,
+        string appVersion)
     {
         AddPersistence(services, databasePath);
-        AddBackend(services, backendBaseUrl);
+        AddBackend(services, backendBaseUrl, appVersion);
         return services;
     }
 
@@ -117,12 +119,13 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddTransient<IWebSocketClient, WebSocketClient>(_ => new WebSocketClient(new ClientWebSocket()));
     }
 
-    private static void AddBackend(IServiceCollection services, string backendBaseUrl)
+    private static void AddBackend(IServiceCollection services, string backendBaseUrl, string appVersion)
     {
         services.AddSingleton<BackendTokenStore>();
         services.AddSingleton<BackendCacheRepository>();
         services.AddSingleton<IPrayerTimeCacheCleaner>(sp => sp.GetRequiredService<BackendCacheRepository>());
-        services.AddTransient<IApiAccessService, ApiAccessService>();
+        services.AddSingleton<IApiAccessService, ApiAccessService>();
+        services.AddTransient<IDerivedTimeService, BackendDerivedTimeService>();
         services.AddTransient<IDynamicPrayerTimeProviderFactory, BackendDynamicPrayerTimeProviderFactory>();
         services.AddTransient<IMosquePrayerTimeProviderFactory, BackendMosquePrayerTimeProviderFactory>();
 
@@ -140,7 +143,7 @@ public static class InfrastructureServiceCollectionExtensions
                 CreateThrottleOptions(apiName, minRequestIntervalMs: 0),
                 BACKEND_ATTEMPT_TIMEOUT_SECONDS,
                 BACKEND_TOTAL_REQUEST_TIMEOUT_SECONDS)
-                .AddHttpMessageHandler(sp => new BackendTokenHandler(sp.GetRequiredService<BackendTokenStore>(), apiName));
+                .AddHttpMessageHandler(sp => new BackendTokenHandler(sp.GetRequiredService<BackendTokenStore>(), apiName, appVersion));
         }
     }
 

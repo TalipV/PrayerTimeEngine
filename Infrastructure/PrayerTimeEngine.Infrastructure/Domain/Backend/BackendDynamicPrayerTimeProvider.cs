@@ -51,9 +51,7 @@ internal sealed class BackendDynamicPrayerTimeProvider(
             throw new PrayerTimesNotAvailableForDateException(date.Date, providerType.ToString());
         }
 
-        return [.. answer.Times.Select(x => (
-            Enum.Parse<ETimeType>(x.TimeType),
-            OffsetDateTimePattern.ExtendedIso.Parse(x.Time).GetValueOrThrow().InZone(date.Zone)))];
+        return answer.ToTimes(date.Zone);
     }
 
     /// <summary>

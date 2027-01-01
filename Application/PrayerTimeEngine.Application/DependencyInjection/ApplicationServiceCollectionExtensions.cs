@@ -54,6 +54,7 @@ public static class ApplicationServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddPrayerTimeProviders(this IServiceCollection services)
     {
+        services.AddTransient<IDerivedTimeService, DerivedTimeService>();
         services.AddTransient<IDynamicPrayerTimeProviderFactory, DynamicPrayerTimeProviderFactory>();
         services.AddTransient<FaziletDynamicPrayerTimeProvider>();
         services.AddTransient<SemerkandDynamicPrayerTimeProvider>();

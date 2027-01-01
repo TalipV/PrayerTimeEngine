@@ -146,7 +146,7 @@ public sealed partial class ApiTokenPage : ContentPage
             // on the first start there are none yet (and no database either)
             if (_appInitializer.IsInitialized)
             {
-                await Task.Run(() => _dynamicPrayerTimeProviderManager.ForgetFailures(CancellationToken.None));
+                await Task.Run(() => _dynamicPrayerTimeProviderManager.ForgetResults(CancellationToken.None));
             }
 
             // the main page appears again and loads the times
@@ -156,6 +156,11 @@ public sealed partial class ApiTokenPage : ContentPage
         {
             _logger.LogError(exception, "Error while checking the access token");
             _problemLabel.Text = ProblemMessages.Describe(exception);
+
+            if (_apiAccessService.IsAppOutdated)
+            {
+                await Navigation.PushModalAsync(MauiProgram.ServiceProvider.GetRequiredService<UpdateRequiredPage>(), animated: false);
+            }
         }
         finally
         {

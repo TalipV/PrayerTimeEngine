@@ -1,3 +1,6 @@
+using NodaTime;
+using NodaTime.Text;
+using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Models;
 
 namespace PrayerTimeEngine.Core.Domain.Backend;
@@ -28,7 +31,23 @@ internal sealed record BackendPrayerTimesRequestDTO(
     BaseLocationData LocationData,
     List<GenericSettingConfiguration> Configurations);
 
-internal sealed record BackendPrayerTimesDTO(List<BackendPrayerTimeDTO> Times);
+internal sealed record BackendDerivedTimesRequestDTO(
+    string Timezone,
+    List<BackendPrayerTimeDTO> Times,
+    List<GenericSettingConfiguration> Configurations);
+
+internal sealed record BackendAccessDTO(string AnswersVersion);
+
+internal sealed record BackendPrayerTimesDTO(List<BackendPrayerTimeDTO> Times)
+{
+    /// <summary>A time this version of the app does not know (a newer server) is left out.</summary>
+    public List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> ToTimes(DateTimeZone zone)
+    {
+        return [.. Times
+            .Where(x => Enum.TryParse<ETimeType>(x.TimeType, out _))
+            .Select(x => (Enum.Parse<ETimeType>(x.TimeType), OffsetDateTimePattern.ExtendedIso.Parse(x.Time).GetValueOrThrow().InZone(zone)))];
+    }
+}
 
 internal sealed record BackendPrayerTimeDTO(string TimeType, string Time);
 

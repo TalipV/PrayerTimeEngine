@@ -19,6 +19,7 @@ public static class ProblemMessages
         {
             PrayerTimesNotAvailableForDateException => AppResources.MainPage_Problem_NotAvailable,
             LocationDataMissingException locationDataMissingException => DescribeMissingLocationData(locationDataMissingException),
+            _ when ExternalServiceException.FindIn(exception) is { HttpStatusCode: 426 } => AppResources.UpdateRequired_Title + ".",
             _ when ExternalServiceException.FindIn(exception) is { HttpStatusCode: 401 } => AppResources.Token_Invalid,
             _ when ExternalServiceException.FindIn(exception) is ExternalServiceException serviceException => DescribeServiceFailure(serviceException) + ".",
             _ => exception.Message,

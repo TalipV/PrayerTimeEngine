@@ -39,6 +39,8 @@ namespace PrayerTimeEngine.Core.Data.JsonSerialization;
 [JsonSerializable(typeof(BackendLocationDataDTO))]
 [JsonSerializable(typeof(BackendPrayerTimesRequestDTO))]
 [JsonSerializable(typeof(BackendPrayerTimesDTO))]
+[JsonSerializable(typeof(BackendDerivedTimesRequestDTO))]
+[JsonSerializable(typeof(BackendAccessDTO))]
 [JsonSerializable(typeof(BackendMosqueDTO))]
 [JsonSerializable(typeof(BackendMosqueTimesDTO))]
 // the app's own API: places

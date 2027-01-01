@@ -42,6 +42,7 @@ public sealed class AppCompositionTests : IDisposable
     private readonly ApiFactory _server = new() { EnableAcaroglu = true };
     private readonly IServiceCollection _appServices = new ServiceCollection();
     private readonly ServiceProvider _app;
+    private string _appVersion = ApiArea.PrayerTimeEngine.MinimumAppVersion!;
 
     public AppCompositionTests()
     {
@@ -55,9 +56,9 @@ public sealed class AppCompositionTests : IDisposable
         _appServices.AddSingleton<ISystemInfoService, ServerSystemInfoService>();
         _appServices.AddSingleton<IPreferenceService, InMemoryPreferenceService>();
         _appServices.AddApplication();
-        _appServices.AddInfrastructure(_databasePath, BackendUrl);
+        _appServices.AddInfrastructure(_databasePath, BackendUrl, _appVersion);
         _appServices.ConfigureAll<HttpClientFactoryOptions>(options =>
-            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = _server.Server.CreateHandler()));
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = new AppVersionReplacer(() => _appVersion) { InnerHandler = _server.Server.CreateHandler() }));
         _app = _appServices.BuildServiceProvider();
 
         using AppDbContext dbContext = _app.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
@@ -70,6 +71,17 @@ public sealed class AppCompositionTests : IDisposable
         _server.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         File.Delete(_databasePath);
+    }
+
+    /// <summary>Lets a test act as an older version of the app.</summary>
+    private sealed class AppVersionReplacer(Func<string> getAppVersion) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.Headers.Remove(ApiTokenMiddleware.AppVersionHeaderName).Should().BeTrue("the app always sends its version");
+            request.Headers.Add(ApiTokenMiddleware.AppVersionHeaderName, getAppVersion());
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 
     private IApiAccessService Access => _app.GetRequiredService<IApiAccessService>();
@@ -132,6 +144,79 @@ public sealed class AppCompositionTests : IDisposable
         (await ask.Should().ThrowAsync<ExternalServiceException>()).Which.HttpStatusCode.Should().Be(401);
         Access.HasAccess.Should().BeFalse();
         Access.LastToken.Should().Be(token);
+    }
+
+    [Theory]
+    [InlineData("0.14.9", true)]
+    [InlineData("0.15.0", false)]
+    [InlineData("1.0", false)]
+    public async Task AppVersion_OlderThanTheServerNeeds_IsToldToUpdate(string appVersion, bool isOutdated)
+    {
+        await EnterValidTokenAsync();
+        _appVersion = appVersion;
+
+        Func<Task> ask = () => Access.HasServerChangedAsync(default);
+
+        if (isOutdated)
+        {
+            (await ask.Should().ThrowAsync<ExternalServiceException>()).Which.HttpStatusCode.Should().Be(426);
+        }
+        else
+        {
+            await ask.Should().NotThrowAsync();
+        }
+
+        Access.IsAppOutdated.Should().Be(isOutdated);
+        Access.HasAccess.Should().BeTrue("the token itself is fine");
+    }
+
+    [Fact]
+    public async Task ServerUpdated_StoredTimes_AreAskedForAgain()
+    {
+        // ARRANGE
+        await EnterValidTokenAsync();
+        ZonedDateTime wrong = new LocalDateTime(2027, 1, 2, 7, 0).InZoneStrictly(s_vienna);
+        ZonedDateTime right = wrong.PlusMinutes(56);
+        _serverProvider.GetPrayerTimesAsync(default, default!, default!, default).ReturnsForAnyArgs([(ETimeType.FajrEnd, wrong)], [(ETimeType.FajrEnd, right)]);
+        IDynamicPrayerTimeProvider provider = GetAppProvider(EDynamicPrayerTimeProviderType.Fazilet);
+        (await Access.HasServerChangedAsync(default)).Should().BeFalse("it is the first contact");
+        await provider.GetPrayerTimesAsync(s_date, s_innsbruck, [FaziletConfiguration()], default);
+
+        // ACT: as if the stored times came from an older server
+        _app.GetRequiredService<IPreferenceService>().SetValue("API_ANSWERS_VERSION", "older");
+        bool hasChanged = await Access.HasServerChangedAsync(default);
+        await Access.DeleteStoredTimesAsync(default);
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times = await provider.GetPrayerTimesAsync(s_date, s_innsbruck, [FaziletConfiguration()], default);
+
+        // ASSERT
+        hasChanged.Should().BeTrue();
+        times.Should().Equal((ETimeType.FajrEnd, right));
+        (await Access.HasServerChangedAsync(default)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DerivedTimes_OfANight_ComeFromTheServer()
+    {
+        // ARRANGE
+        await EnterValidTokenAsync();
+        ZonedDateTime maghrib = new LocalDateTime(2027, 1, 2, 16, 30).InZoneStrictly(s_vienna);
+        ZonedDateTime dhuhr = new LocalDateTime(2027, 1, 2, 12, 20).InZoneStrictly(s_vienna);
+
+        // ACT
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times = await _app.GetRequiredService<IDerivedTimeService>().GetDerivedTimesAsync(
+            [(ETimeType.DhuhrStart, dhuhr), (ETimeType.MaghribStart, maghrib), (ETimeType.IshaEnd, maghrib.PlusHours(12))],
+            [new GenericSettingConfiguration { TimeType = ETimeType.DuhaEnd, MinuteAdjustment = -20 }],
+            default);
+
+        // ASSERT
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> expected =
+        [
+            (ETimeType.DuhaEnd, dhuhr.PlusMinutes(-20)),
+            (ETimeType.IshaFirstThird, maghrib.PlusHours(4)),
+            (ETimeType.IshaMidnight, maghrib.PlusHours(6)),
+            (ETimeType.IshaSecondThird, maghrib.PlusHours(8)),
+        ];
+        times.Should().BeEquivalentTo(expected);
     }
 
     [Fact]

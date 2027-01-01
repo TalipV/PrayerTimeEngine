@@ -112,6 +112,13 @@ Open-Meteo itself and calculates no provider's times** (Talip, 2027-01-01): ever
 prayer time comes from `PrayerTimeEngine.Api`, the phone only caches its answers. The user enters
 an access token on the first start. `AppCompositionTests` guards this. A change to a provider
 therefore reaches the users by deploying the API; deploy it before an app version that needs it.
+Keep it that way: new calculations (also derived times, `IDerivedTimeService`) belong on the server.
+
+**Compatibility between app and API.** The API must keep working with the app versions in use: add
+fields and routes, do not rename or remove them. If a change cannot be made compatible, raise
+`ApiArea.MinimumAppVersion` in the same commit (to the first app version that can cope, released
+before the API is deployed): older apps then get HTTP 426 and show `UpdateRequiredPage` at the start.
+The app drops its stored times by itself whenever the API was updated (`ServerVersion`).
 
 Namespaces are still rooted at `PrayerTimeEngine.Core.*` (a deliberate no-churn choice);
 the rings are enforced by the csproj references, not by namespace names.

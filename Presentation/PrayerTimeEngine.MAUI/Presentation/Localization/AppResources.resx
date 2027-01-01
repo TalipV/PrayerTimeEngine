@@ -790,4 +790,11 @@ Neu: {1}</value>
   <data name="Token_Invalid" xml:space="preserve">
     <value>Dieses Token ist ungültig, abgelaufen oder gesperrt.</value>
   </data>
+  <data name="UpdateRequired_Title" xml:space="preserve">
+    <value>Update nötig</value>
+  </data>
+  <data name="UpdateRequired_Text" xml:space="preserve">
+    <value>Deine App-Version ({0}) ist zu alt für den Server. Bitte installiere die neue Version, dann geht es weiter.</value>
+    <comment>{0} = installed version</comment>
+  </data>
 </root>

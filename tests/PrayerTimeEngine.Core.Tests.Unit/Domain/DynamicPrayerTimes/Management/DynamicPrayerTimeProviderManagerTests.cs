@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using NSubstitute.Extensions;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
 using PrayerTimeEngine.Core.Domain;
@@ -28,6 +30,7 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
     private readonly ILogger<DynamicPrayerTimeProviderManager> _loggerMock;
     private readonly IAcarogluAccessService _acarogluAccessServiceMock = Substitute.For<IAcarogluAccessService>();
     private readonly LocationLookupStatusStore _locationLookupStatusStore = new();
+    private readonly IDerivedTimeService _derivedTimeService = Substitute.For<IDerivedTimeService>();
     private readonly DynamicPrayerTimeProviderManager _dynamicPrayerTimeProviderManager;
     private Instant _currentInstant = Instant.FromUtc(2024, 1, 1, 12, 0);
 
@@ -41,8 +44,12 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
         ISystemInfoService systemInfoServiceMock = Substitute.For<ISystemInfoService>();
         systemInfoServiceMock.GetCurrentInstant().Returns(_ => _currentInstant);
 
+        _derivedTimeService.GetDerivedTimesAsync(default!, default!, default).ReturnsForAnyArgs(x => new DerivedTimeService().GetDerivedTimesAsync(
+            x.ArgAt<List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)>>(0), x.ArgAt<List<GenericSettingConfiguration>>(1), default));
+
         _dynamicPrayerTimeProviderManager = new DynamicPrayerTimeProviderManager(
             _prayerTimeServiceFactoryMock,
+            _derivedTimeService,
             _profileServiceMock,
             _locationLookupStatusStore,
             systemInfoServiceMock,
@@ -605,7 +612,26 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
     }
 
     [Fact]
-    public async Task ForgetFailures_FailedCalculation_NextCallAsksAgainAtOnce()
+    public async Task CalculatePrayerTimesAsync_DerivedTimesFail_TimesOfTheProviderStayAndTheFailureIsReported()
+    {
+        // ARRANGE
+        DynamicProfile profile = TestDataHelper.CreateCompleteTestDynamicProfile();
+        ZonedDateTime zonedDate = new LocalDate(2024, 1, 1).AtStartOfDayInZone(DateTimeZone.Utc);
+        SetUpMuwaqqitProvider(profile, shouldFail: () => false);
+        _derivedTimeService.Configure().GetDerivedTimesAsync(default!, default!, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("server down"));
+
+        // ACT
+        CalculatePrayerTimesResultVO result = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+        await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
+
+        // ASSERT
+        result.DynamicPrayerTimesDaySet.CurrentDay.Fajr.Start.Should().Be(zonedDate.PlusHours(4));
+        result.CalculationErrors.Should().HaveCount(3).And.OnlyContain(x => x.DynamicPrayerTimeProviderType == EDynamicPrayerTimeProviderType.None);
+        _derivedTimeService.ReceivedCalls().Should().HaveCount(3, "a failure is not retried at once");
+    }
+
+    [Fact]
+    public async Task ForgetResults_FailedCalculation_NextCallAsksAgainAtOnce()
     {
         // ARRANGE
         DynamicProfile profile = TestDataHelper.CreateCompleteTestDynamicProfile();
@@ -617,7 +643,7 @@ public class DynamicPrayerTimeProviderManagerTests : BaseTest
 
         // ACT
         isTokenRefused = false;
-        await _dynamicPrayerTimeProviderManager.ForgetFailures(default);
+        await _dynamicPrayerTimeProviderManager.ForgetResults(default);
         CalculatePrayerTimesResultVO result = await _dynamicPrayerTimeProviderManager.CalculatePrayerTimesAsync(profile.ID, zonedDate, default);
 
         // ASSERT

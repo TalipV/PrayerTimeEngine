@@ -19,6 +19,20 @@ public sealed record DynamicPrayerTimesRequest(
     BaseLocationData? LocationData = null,
     string? Timezone = null);
 
+/// <summary>The known times of one day, from which the derived times (e.g. the middle of the night) follow.</summary>
+public sealed record DerivedPrayerTimesRequest(
+    string Timezone,
+    List<PrayerTimeOutput> Times,
+    List<GenericSettingConfiguration>? Configurations);
+
+public sealed record DerivedPrayerTimesResponse(List<PrayerTimeOutput> Times);
+
+/// <summary>
+/// <paramref name="AnswersVersion"/> changes with every new version of the server: times a client
+/// stored before may be wrong by then (a bug was fixed) and have to be asked for again.
+/// </summary>
+public sealed record AccessResponse(string AnswersVersion);
+
 public sealed record LocationDataRequest(EDynamicPrayerTimeProviderType Provider, PlaceInput Place);
 
 /// <summary>What the provider needs to know about the place; null if it does not know the place.</summary>

@@ -18,7 +18,8 @@ Prayer times (stateless: the caller sends place and settings, no profiles):
 
 | Route | Answer |
 |---|---|
-| `GET /v1/access` | 204 if the token is valid |
+| `GET /v1/access` | `{ answersVersion }` if the token is valid and the app recent enough; the value changes with every new server version, the app then drops its stored times |
+| `POST /v1/prayer-times/derived` | times that follow from the others of a day (middle and thirds of the night, ...): `{ timezone, times, configurations }` → `{ times }` |
 | `POST /v1/location-data` | what a provider needs to know about a place (`{ provider, place }` → `{ locationData }`, null if it does not know the place) |
 | `POST /v1/prayer-times/dynamic` | times of one provider for one day and place |
 | `GET /v1/mosques/{Mawaqit\|MyMosq}?id=` | identifier and name of a mosque |
@@ -52,8 +53,12 @@ Instead of `place`, the answer of `/v1/location-data` can be sent as `locationDa
 
 Answer: `{ "provider": "Fazilet", "date": "2026-12-20", "timezone": "Europe/Vienna",
 "times": [ { "timeType": "FajrEnd", "time": "2026-12-20T07:52:00+01:00" }, ... ] }`. The minute
-adjustments are applied; the simple times the app derives itself (e.g. `DuhaQuarterOfDay`) are not
-part of this route yet.
+adjustments are applied; derived times (e.g. `DuhaQuarterOfDay`) come from
+`/v1/prayer-times/derived`.
+
+The app sends its version as `X-App-Version`. Is it older than `ApiArea.MinimumAppVersion`, every request
+is answered with 426 and the app shows only a page that asks for the update. Raise that version only
+together with a change that older app versions cannot cope with.
 
 Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing, expired or disabled token, 403 Acaroğlu switched
 off, 404 not found or no times for that day, 429 too many requests (with `Retry-After`), 502/503/504 failure

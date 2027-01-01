@@ -33,6 +33,7 @@ public static partial class PrayerTimeEndpoints
     {
         app.MapPost("/v1/location-data", GetLocationDataAsync);
         app.MapGet("/v1/mosques/{provider}", GetMosqueAsync);
+        app.MapPost("/v1/prayer-times/derived", GetDerivedPrayerTimesAsync);
         app.MapPost("/v1/prayer-times/dynamic", GetDynamicPrayerTimesAsync);
         app.MapGet("/v1/prayer-times/mosque/{provider}/{externalId}", GetMosquePrayerTimesAsync);
     }
@@ -57,6 +58,31 @@ public static partial class PrayerTimeEndpoints
             .ConfigureAwait(false);
 
         return Results.Ok(new LocationDataResponse(locationData));
+    }
+
+    internal static async Task<IResult> GetDerivedPrayerTimesAsync(
+        DerivedPrayerTimesRequest request,
+        IDerivedTimeService derivedTimeService,
+        CancellationToken cancellationToken)
+    {
+        DateTimeZone zone = ReadTimeZone(request.Timezone, "timezone");
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> times = [];
+        foreach (PrayerTimeOutput time in request.Times ?? [])
+        {
+            ParseResult<OffsetDateTime> parsed = OffsetDateTimePattern.ExtendedIso.Parse(time.Time ?? string.Empty);
+            if (!parsed.Success || !Enum.TryParse(time.TimeType, out ETimeType timeType) || !Enum.IsDefined(timeType))
+            {
+                throw new BadRequestException("Field 'times' contains an invalid time");
+            }
+
+            times.Add((timeType, parsed.Value.InZone(zone)));
+        }
+
+        List<(ETimeType TimeType, ZonedDateTime ZonedDateTime)> derivedTimes =
+            await derivedTimeService.GetDerivedTimesAsync(times, request.Configurations ?? [], cancellationToken).ConfigureAwait(false);
+
+        return Results.Ok(new DerivedPrayerTimesResponse(
+            [.. derivedTimes.Select(x => new PrayerTimeOutput(x.TimeType.ToString(), s_timePattern.Format(x.ZonedDateTime.ToOffsetDateTime())))]));
     }
 
     internal static async Task<IResult> GetMosqueAsync(

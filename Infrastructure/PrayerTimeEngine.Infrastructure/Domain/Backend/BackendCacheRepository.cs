@@ -37,6 +37,12 @@ internal sealed class BackendCacheRepository(IDbContextFactory<AppDbContext> dbC
         return fetched;
     }
 
+    public async Task DeleteAllAsync(CancellationToken cancellationToken)
+    {
+        using AppDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await dbContext.BackendCacheEntries.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task DeleteCacheDataAsync(Instant insertedBefore, CancellationToken cancellationToken)
     {
         using AppDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);

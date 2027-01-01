@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using PrayerTimeEngine.Api.Contracts;
 using PrayerTimeEngine.Api.Endpoints;
 using PrayerTimeEngine.Api.Hosting;
 using PrayerTimeEngine.Api.Pages.Admin;
@@ -113,7 +114,8 @@ app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapHealthChecks("/health").DisableRateLimiting();
-app.MapGet("/v1/access", () => Results.NoContent()); // for the app to check its token
+// for the app at its start: is its token valid, is it recent enough, are its stored times still current
+app.MapGet("/v1/access", () => new AccessResponse(ServerVersion.Current));
 app.MapPlaceEndpoints();
 app.MapPrayerTimeEndpoints();
 app.MapRazorPages();

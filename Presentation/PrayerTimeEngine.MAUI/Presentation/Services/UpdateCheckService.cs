@@ -151,7 +151,7 @@ public sealed class UpdateCheckService(
             && mainPage.Navigation.NavigationStack.LastOrDefault() == mainPage;
     }
 
-    private async Task OpenDownloadPageAsync()
+    public async Task OpenDownloadPageAsync()
     {
         try
         {

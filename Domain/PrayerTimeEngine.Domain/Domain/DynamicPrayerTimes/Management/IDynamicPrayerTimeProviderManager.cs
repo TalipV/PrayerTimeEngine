@@ -34,8 +34,8 @@ public interface IDynamicPrayerTimeProviderManager
     Task StartMissingLocationDataLookups(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Forgets all failures and their waiting times, so the next calculation asks again at once. Meant
-    /// for the moment the cause is known to be gone (e.g. a new access token was entered).
+    /// Forgets the times in memory as well as all failures and their waiting times, so the next
+    /// calculation asks again at once (e.g. a new access token was entered, or the server was updated).
     /// </summary>
-    Task ForgetFailures(CancellationToken cancellationToken);
+    Task ForgetResults(CancellationToken cancellationToken);
 }

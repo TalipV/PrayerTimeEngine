@@ -86,7 +86,7 @@ public partial class MainPage : ContentPage
                 // the API may have refused the token just now (expired or switched off)
                 if (!_viewModel.IsLoadingPrayerTimesOrSelectedPlace && _isShown)
                 {
-                    AskForTokenIfMissing();
+                    BlockIfNotUsable();
                 }
             });
         }
@@ -116,32 +116,34 @@ public partial class MainPage : ContentPage
     }
 
     /// <summary>
-    /// Without an accepted token the app is not usable: the token page is put over this page. This
-    /// page appears again as soon as a token was accepted.
+    /// Without an accepted token, or with a version that is too old for the API, the app is not usable:
+    /// the page that says so is put over this page. This page appears again as soon as a token was accepted.
     /// </summary>
-    /// <returns>Whether the token is missing.</returns>
-    private bool AskForTokenIfMissing()
+    private bool BlockIfNotUsable()
     {
-        if (_apiAccessService.HasAccess)
+        if (_apiAccessService.HasAccess && !_apiAccessService.IsAppOutdated)
         {
             return false;
         }
 
         _dispatcher.Dispatch(async () =>
         {
-            if (Navigation.ModalStack.OfType<ApiTokenPage>().Any())
+            if (Navigation.ModalStack.Any(x => x is ApiTokenPage or UpdateRequiredPage))
             {
                 return;
             }
 
             try
             {
-                await Navigation.PushModalAsync(MauiProgram.ServiceProvider.GetRequiredService<ApiTokenPage>(), animated: false);
+                Page page = _apiAccessService.IsAppOutdated
+                    ? MauiProgram.ServiceProvider.GetRequiredService<UpdateRequiredPage>()
+                    : MauiProgram.ServiceProvider.GetRequiredService<ApiTokenPage>();
+                await Navigation.PushModalAsync(page, animated: false);
             }
             catch (Exception exception)
             {
                 // e.g. the app was just minimized; it is tried again when the app comes back
-                _logger.LogWarning(exception, "The token page could not be shown");
+                _logger.LogWarning(exception, "The page about the missing token or update could not be shown");
             }
         });
 
@@ -149,16 +151,42 @@ public partial class MainPage : ContentPage
     }
 
     /// <summary>
+    /// Stored times need no request, so the API is asked explicitly whether it still accepts this app
+    /// and its token, and whether the stored times are still current. Without a connection the app
+    /// simply goes on with what it has.
+    /// </summary>
+    private async Task CheckServerAsync()
+    {
+        try
+        {
+            if (await Task.Run(() => _apiAccessService.HasServerChangedAsync(CancellationToken.None)))
+            {
+                await Task.Run(_viewModel.ReloadAfterServerUpdate);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "The API could not be asked at the start");
+        }
+
+        if (_isShown)
+        {
+            BlockIfNotUsable();
+        }
+    }
+
+    /// <summary>
     /// Triggers when the app is opened after being minimized
     /// </summary>
     private void App_Resumed()
     {
-        if (AskForTokenIfMissing())
+        if (BlockIfNotUsable())
         {
             return;
         }
 
         Task.Run(_viewModel.OnActualAppearing);
+        _ = CheckServerAsync();
         _ = _updateCheckService.OnMainPageInForegroundAsync(this);
     }
 
@@ -179,12 +207,13 @@ public partial class MainPage : ContentPage
         NavigationPage.SetTitleView(this, _titleGrid);
 
         _isShown = true;
-        if (AskForTokenIfMissing())
+        if (BlockIfNotUsable())
         {
             return;
         }
 
         Task.Run(_viewModel.OnActualAppearing);
+        _ = CheckServerAsync();
         _ = _updateCheckService.OnMainPageInForegroundAsync(this);
 
         // a mosque was shared from another app, but the system had closed the app in the meantime and

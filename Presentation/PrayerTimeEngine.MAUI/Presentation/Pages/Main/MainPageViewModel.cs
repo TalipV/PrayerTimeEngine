@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Common.Enum;
+using PrayerTimeEngine.Core.Domain.ApiAccess;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Management;
 using PrayerTimeEngine.Core.Domain.DynamicPrayerTimes.Providers.Muwaqqit.Models;
@@ -43,6 +44,7 @@ public partial class MainPageViewModel(
         IMosquePrayerTimeProviderManager mosquePrayerTimeProviderManager,
         PrayerTimeViewModelFactory prayerTimeViewModelFactory,
         NotificationService prayerTimeNotificationManager,
+        IApiAccessService apiAccessService,
         WelcomeService welcomeService,
         IPlaceService placeService,
         IProfileService profileService,
@@ -440,6 +442,24 @@ public partial class MainPageViewModel(
         }
 
         return [];
+    }
+
+    /// <summary>
+    /// The server was updated (e.g. an error in a calculation was fixed), so the times stored before
+    /// are deleted and loaded again.
+    /// </summary>
+    public async Task ReloadAfterServerUpdate()
+    {
+        // a load that is still running would store old times again; the first one also creates the database
+        while (!_firstLoadDone || IsLoadingPrayerTimes)
+        {
+            await Task.Delay(200);
+        }
+
+        logger.LogInformation("The server was updated, all stored times are loaded again");
+        await apiAccessService.DeleteStoredTimesAsync(CancellationToken.None);
+        await dynamicPrayerTimeProviderManager.ForgetResults(CancellationToken.None);
+        await RefreshData();
     }
 
     public async Task OnActualAppearing()
@@ -877,7 +897,10 @@ public partial class MainPageViewModel(
         return
             [.. (dynamicPrayerTimeViewModel.CalculationErrors ?? [])
                 .Select(x => new LoadingProblem(
-                    x.DynamicPrayerTimeProviderType.ToString(),
+                    // the derived times belong to no provider
+                    x.DynamicPrayerTimeProviderType == EDynamicPrayerTimeProviderType.None
+                        ? ExternalServiceException.FindIn(x.Exception)?.ServiceName ?? string.Empty
+                        : x.DynamicPrayerTimeProviderType.ToString(),
                     x.Date,
                     GetLoadingProblemMessage(x.Exception),
                     ProblemMessages.IsStillLoading(x.Exception)))];
