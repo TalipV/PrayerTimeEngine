@@ -204,3 +204,9 @@ PRs opened by a Claude session (only when the user asked for one) must be recogn
 
 Same for the PR title: describe the change normally, no marker there — the banner,
 the label and the branch prefix carry that.
+
+## Shared standard
+
+Before changing this app, load the user-level skill `tavu-apps` if it is available: it holds the
+technical standard shared by all of Talip's apps. Where it differs from the rules of this repository,
+this repository wins.
