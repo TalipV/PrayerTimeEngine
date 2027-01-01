@@ -39,7 +39,10 @@ internal sealed class BackendTokenStore(IPreferenceService preferenceService)
     }
 }
 
-/// <summary>Sends the stored token with every request; without a token nothing is sent at all.</summary>
+/// <summary>
+/// Sends the stored token with every request; without a token nothing is sent at all.
+/// If a service behind the API failed, the failure is reported in the name of that service.
+/// </summary>
 internal sealed class BackendTokenHandler(BackendTokenStore tokenStore, string serviceName, string appVersion) : DelegatingHandler
 {
     public const string HeaderName = "X-App-Key";
@@ -78,6 +81,17 @@ internal sealed class BackendTokenHandler(BackendTokenStore tokenStore, string s
         if (response.StatusCode == HttpStatusCode.UpgradeRequired)
         {
             tokenStore.IsAppOutdated = true;
+        }
+
+        // Thrown here, inside the resilience pipeline, so it is not retried: the server has done that already.
+        // Nor does it count as a failure of the server, which would pause the requests for all providers.
+        if ((int)response.StatusCode >= 500
+            && response.Headers.TryGetValues("X-Failed-Service", out IEnumerable<string>? services)
+            && response.Headers.TryGetValues("X-Failure", out IEnumerable<string>? failures)
+            && Enum.TryParse(failures.First(), out EExternalServiceFailure failure))
+        {
+            response.Dispose();
+            throw new ExternalServiceException(services.First(), failure);
         }
 
         return response;

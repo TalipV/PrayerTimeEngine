@@ -70,6 +70,24 @@ jobs:
           path: TestResults/*.trx
           retention-days: 30
 
+  # The server follows the branch api-live and installs the API from there, see
+  # Presentation/PrayerTimeEngine.Api/deploy. So only tested commits of main get there.
+  release-api:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Move api-live to this commit
+        run: |
+          git push origin "$GITHUB_SHA:refs/heads/api-live" && exit 0
+          # refused: fine if a newer push was faster
+          git fetch origin api-live
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+
   build:
     runs-on: ubuntu-latest
     needs: test
@@ -155,6 +173,26 @@ jobs:
           name: apks-${{ github.sha }}
           path: out/*.apk
           retention-days: 30
+
+      # The app may need what this commit changes in the API. Stops the release if the server could not
+      # install it. A newer commit on the server is fine, too.
+      - name: Wait until the server runs this version
+        if: github.ref == 'refs/heads/main'
+        run: |
+          for _ in $(seq 120); do
+            deployed=$(curl -sf -m 10 https://api.shafii-madhhab.de/deployed/prayertimeengine || true)
+            if [ "$deployed" = "$GITHUB_SHA" ]; then exit 0; fi
+            case "$deployed" in
+              "failed $GITHUB_SHA") echo "::error::The server could not install the API, see journalctl -u deploy-prayertimeengine"; exit 1 ;;
+              "" | "failed "*) ;;
+              *) if git fetch -q --unshallow origin main 2>/dev/null || git fetch -q origin main; then
+                   if git merge-base --is-ancestor "$GITHUB_SHA" "$deployed" 2>/dev/null; then exit 0; fi
+                 fi ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The server did not install the API in time (running: $deployed)"
+          exit 1
 
       # The rolling "latest" release is recreated on every build: action-gh-release only
       # appends assets to an existing release and never moves an existing tag, so without

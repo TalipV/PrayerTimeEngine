@@ -147,6 +147,28 @@ public sealed class AppCompositionTests : IDisposable
     }
 
     [Theory]
+    [InlineData(EExternalServiceFailure.InvalidResponse)]
+    [InlineData(EExternalServiceFailure.Timeout)]
+    [InlineData(EExternalServiceFailure.RateLimited)]
+    public async Task ServiceBehindTheServerFails_AppNamesItAndDoesNotRetry(EExternalServiceFailure failure)
+    {
+        // ARRANGE
+        await EnterValidTokenAsync();
+        _serverMosqueProvider.GetPrayerTimesAsync(default, default!, default).ThrowsAsyncForAnyArgs(new ExternalServiceException("Mawaqit", failure));
+        IMosquePrayerTimeProvider provider = _app.GetRequiredService<IMosquePrayerTimeProviderFactory>()
+            .GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(EMosquePrayerTimeProviderType.Mawaqit);
+
+        // ACT
+        Func<Task> ask = () => provider.GetPrayerTimesAsync(s_date.Date, "hamza-koln", default);
+
+        // ASSERT
+        ExternalServiceException exception = (await ask.Should().ThrowAsync<ExternalServiceException>()).Which;
+        exception.ServiceName.Should().Be("Mawaqit");
+        exception.Failure.Should().Be(failure);
+        _serverMosqueProvider.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [Theory]
     [InlineData("0.14.9", true)]
     [InlineData("0.15.0", false)]
     [InlineData("1.0", false)]

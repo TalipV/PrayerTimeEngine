@@ -595,7 +595,16 @@ public class PrayerTimeSummaryNotification : Service
                 }
                 else if (profile is MosqueProfile mosqueProfile)
                 {
-                    await _mosquePrayerTimeProviderManager.CalculatePrayerTimesAsync(mosqueProfile.ID, currentZonedDateTime, CancellationToken.None);
+                    try
+                    {
+                        await _mosquePrayerTimeProviderManager.CalculatePrayerTimesAsync(mosqueProfile.ID, currentZonedDateTime, CancellationToken.None);
+                    }
+                    catch (Exception exception)
+                    {
+                        // only loaded in advance here, the notification does not show it: must not make the whole
+                        // load fail, which would be repeated every s_loadRetryInterval all day
+                        _logger.LogWarning(exception, "Times of mosque profile {ProfileID} could not be loaded in advance", mosqueProfile.ID);
+                    }
                 }
                 else
                 {

@@ -25,6 +25,10 @@ public class BadRequestException(string message) : Exception(message);
 /// </summary>
 public class ExternalServiceExceptionHandler(ILogger<ExternalServiceExceptionHandler> logger) : IExceptionHandler
 {
+    /// <summary>Which service behind the API failed, and how (<see cref="EExternalServiceFailure"/>), so the app can name it.</summary>
+    public const string FailedServiceHeaderName = "X-Failed-Service";
+    public const string FailureHeaderName = "X-Failure";
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         (int status, string message) = exception switch
@@ -48,6 +52,9 @@ public class ExternalServiceExceptionHandler(ILogger<ExternalServiceExceptionHan
 
     private static (int Status, string Message) Map(ExternalServiceException exception, HttpContext httpContext)
     {
+        httpContext.Response.Headers[FailedServiceHeaderName] = exception.ServiceName;
+        httpContext.Response.Headers[FailureHeaderName] = exception.Failure.ToString();
+
         switch (exception.Failure)
         {
             case EExternalServiceFailure.NotFound:

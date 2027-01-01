@@ -111,7 +111,8 @@ point inward only):
 Open-Meteo itself and calculates no provider's times** (Talip, 2027-01-01): every place and
 prayer time comes from `PrayerTimeEngine.Api`, the phone only caches its answers. The user enters
 an access token on the first start. `AppCompositionTests` guards this. A change to a provider
-therefore reaches the users by deploying the API; deploy it before an app version that needs it.
+therefore reaches the users by deploying the API, which a push to `main` does by itself after the tests
+(before the app is released; see "Automatic deployment" in the API's README).
 Keep it that way: new calculations (also derived times, `IDerivedTimeService`) belong on the server.
 
 **Compatibility between app and API.** The API must keep working with the app versions in use: add

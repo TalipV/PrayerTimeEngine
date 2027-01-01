@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# run on the Linux server
+Presentation/PrayerTimeEngine.Api/deploy/* text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

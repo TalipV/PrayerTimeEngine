@@ -62,7 +62,7 @@ together with a change that older app versions cannot cope with.
 
 Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing, expired or disabled token, 403 Acaroğlu switched
 off, 404 not found or no times for that day, 429 too many requests (with `Retry-After`), 502/503/504 failure
-of a service behind.
+of a service behind; then `X-Failed-Service` and `X-Failure` name the service and the kind of failure.
 
 ## Settings
 
@@ -85,6 +85,18 @@ from private networks only (10/8, 172.16/12, 192.168/16).
 $env:LocationIQ__ApiKey = "<key>"
 dotnet run --project Presentation/PrayerTimeEngine.Api
 ```
+
+## Automatic deployment
+
+Every push to `main` updates the server: when the tests have passed, `android-apk.yml` moves the branch
+`api-live` to that commit. The server looks at it every minute (`deploy/`), builds the image and restarts
+the API. If the new version does not answer `/health`, the previous one is started again. The app is
+released only after the server runs the commit, so an app never meets a server that is too old for it.
+Caddy holds requests back while the API restarts (`lb_try_duration`).
+
+- What is running: `https://api.shafii-madhhab.de/deployed/prayertimeengine`; log: `journalctl -u deploy-prayertimeengine`
+- Installed by hand, so after a change in `deploy/`: script to `/usr/local/bin` (executable), units to
+  `/etc/systemd/system`, then `systemctl daemon-reload && systemctl enable --now deploy-prayertimeengine.timer`
 
 ## Run on a server (Docker + Caddy)
 
