@@ -76,6 +76,7 @@ Environment variables (or `appsettings.json`):
 | `Api__EnableAcaroglu` | offer the Acaroğlu provider (locked behind a password in the app) | false |
 | `Api__DatabasePath` | SQLite file with the providers' caches | `prayertimeengine-api.db` (container: `/data/...`) |
 
+Only warnings and errors are logged, so the log does not show what the users ask for (a failed request does name its mosque).
 The database is created or migrated on start. Behind a reverse proxy, `X-Forwarded-For` is trusted
 from private networks only (10/8, 172.16/12, 192.168/16).
 
