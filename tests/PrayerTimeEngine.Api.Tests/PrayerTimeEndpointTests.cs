@@ -24,7 +24,7 @@ public sealed class PrayerTimeEndpointTests : IDisposable
         providers.GetDynamicPrayerTimeProviderByDynamicPrayerTimeProvider(Arg.Any<EDynamicPrayerTimeProviderType>()).Returns(_provider);
         _provider.GetUnsupportedTimeTypes().Returns([ETimeType.FajrGhalas]);
         _factory.DynamicProviders = providers;
-        _client = _factory.CreateAppClient();
+        _client = _factory.CreateClient();
     }
 
     public void Dispose() => _factory.Dispose();

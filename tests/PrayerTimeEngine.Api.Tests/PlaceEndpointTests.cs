@@ -16,7 +16,7 @@ public sealed class PlaceEndpointTests : IDisposable
 
     public PlaceEndpointTests()
     {
-        _client = _factory.CreateAppClient();
+        _client = _factory.CreateClient();
     }
 
     public void Dispose() => _factory.Dispose();
@@ -205,7 +205,7 @@ public sealed class PlaceEndpointTests : IDisposable
     {
         // ARRANGE
         using var factory = new ApiFactory { RequestsPerMinute = 2 };
-        HttpClient client = factory.CreateAppClient();
+        HttpClient client = factory.CreateClient();
         factory.LocationIQ.GetPlacesAsync(default!, default!, default!, default).ReturnsForAnyArgs([]);
 
         // ACT

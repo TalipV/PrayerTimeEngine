@@ -26,13 +26,10 @@ Prayer times (stateless: the caller sends place and settings, no profiles):
 | `GET /v1/mosques/{Mawaqit\|MyMosq}?id=` | identifier and name of a mosque |
 | `GET /v1/prayer-times/mosque/{Mawaqit\|MyMosq}/{externalId}?date=yyyy-MM-dd` | times of a mosque |
 | `GET /health` | `Healthy` (no token needed) |
-| `/admin` | web page to manage the access tokens (user name `admin` and the password below) |
 
-Every `/v1` request needs an access token in the header `X-App-Key`. A token opens only its own area
-(`ApiArea`; so far only PrayerTimeEngine), and each area has its own tab on `/admin`. There tokens are created,
-renamed, renewed (new text, the old one stops working at once), given another last valid day (UTC),
-switched off and on and deleted. A token is shown
-only once: the file with the tokens (`<database>.tokens.json`, next to the database) holds hashes.
+**The API itself does not check who asks.** On the server every `/v1` request needs an access token in the header
+`X-App-Key`; the reverse proxy has it checked before the request gets here and answers 401 otherwise. So
+never publish the API's port directly.
 
 Example body of `/v1/prayer-times/dynamic` (`place` as the place look ups return it, plus the IANA
 time zone; `configurations` are the app's settings per time, `$type` as in the app's export):
@@ -82,11 +79,11 @@ Answer: `{ "date": "2027-01-02", "timezone": "Europe/Vienna", "times": { "FajrEn
 "errors": [] }`. If a provider fails, its times are missing and `errors` says why; only if all fail, the
 request fails. Such requests stay in other programs for years: keep accepting this body.
 
-The app sends its version as `X-App-Version`. Is it older than `ApiArea.MinimumAppVersion`, every request
+The app sends its version as `X-App-Version`. Is it older than `AppVersionMiddleware.MinimumAppVersion`, every request
 is answered with 426 and the app shows only a page that asks for the update. Raise that version only
 together with a change that older app versions cannot cope with.
 
-Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing, expired or disabled token, 403 Acaroğlu switched
+Errors come as `{ "error": "..." }`: 400 invalid input, 401 missing, expired or disabled token (from the proxy), 403 Acaroğlu switched
 off, 404 not found or no times for that day, 429 too many requests (with `Retry-After`), 502/503/504 failure
 of a service behind; then `X-Failed-Service` and `X-Failure` name the service and the kind of failure.
 
@@ -97,13 +94,11 @@ Environment variables (or `appsettings.json`):
 | Variable | Meaning | Default |
 |---|---|---|
 | `LocationIQ__ApiKey` | LocationIQ key (required) | – |
-| `Api__AdminPassword` | password of `/admin`; without it nobody can log in there | – |
 | `Api__RequestsPerMinute` | rate limit per client IP | 300 |
 | `Api__EnableAcaroglu` | offer the Acaroğlu provider (locked behind a password in the app) | false |
 | `Api__DatabasePath` | SQLite file with the providers' caches | `prayertimeengine-api.db` (container: `/data/...`) |
 
 Only warnings and errors are logged, so the log does not show what the users ask for (a failed request does name its mosque).
-If a file `<database>.notes.txt` lies beside the database, e.g. `/data/prayertimeengine-api.notes.txt`, `/admin` shows its text.
 The database is created or migrated on start. Behind a reverse proxy, `X-Forwarded-For` is trusted
 from private networks only (10/8, 172.16/12, 192.168/16).
 
@@ -117,59 +112,12 @@ dotnet run --project Presentation/PrayerTimeEngine.Api
 ## Automatic deployment
 
 Every push to `main` updates the server: when the tests have passed, `android-apk.yml` moves the branch
-`api-live` to that commit. The server looks at it every minute (`deploy/`), builds the image and restarts
-the API. If the new version does not answer `/health`, the previous one is started again. The app is
-released only after the server runs the commit, so an app never meets a server that is too old for it.
-Caddy holds requests back while the API restarts (`lb_try_duration`).
+`api-live` to that commit. The server looks at it every minute, builds the image (`Dockerfile`, from the
+repository root) and restarts the API. If the new version does not answer `/health`, the previous one is
+started again. The app is released only after the server runs the commit, so an app never meets a server
+that is too old for it. What is running: `https://api.shafii-madhhab.de/deployed/prayertimeengine`.
 
-- What is running: `https://api.shafii-madhhab.de/deployed/prayertimeengine`; log: `journalctl -u deploy-prayertimeengine`
-- `update-caddy` installs the newest Caddy 2 every Monday night.
-- Installed by hand, so after a change in `deploy/`: scripts to `/usr/local/bin` (executable), units to
-  `/etc/systemd/system`, then `systemctl daemon-reload && systemctl enable --now deploy-prayertimeengine.timer update-caddy.timer`
-
-## Run on a server (Docker + Caddy)
-
-Build the image from the repository root:
-
-```
-docker build -f Presentation/PrayerTimeEngine.Api/Dockerfile -t prayertimeengine-api .
-```
-
-`docker-compose.yml` with Caddy in front, which fetches the HTTPS certificate for the subdomain
-itself (the DNS A record of `api.shafii-madhhab.de` must point to the server):
-
-```yaml
-services:
-  api:
-    image: prayertimeengine-api
-    restart: unless-stopped
-    environment:
-      LocationIQ__ApiKey: ${LOCATIONIQ_API_KEY}
-      Api__AdminPassword: ${ADMIN_PASSWORD}
-    volumes:
-      - api-data:/data
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy-data:/data
-volumes:
-  api-data:
-  caddy-data:
-```
-
-`Caddyfile`:
-
-```
-api.shafii-madhhab.de {
-    reverse_proxy api:8080
-}
-```
-
-Further apps (e.g. a Hayd calculator) get their own service in the compose file and their own
-block in the Caddyfile.
+The server itself (reverse proxy, access tokens, deployment scripts) is not part of this repository.
 
 Memory on a small server: workstation GC without background GC and with `ConserveMemory` 5, an
 output cache of at most 16 MB (answers up to 256 KB), and a daily job (`CacheCleanupService`) that

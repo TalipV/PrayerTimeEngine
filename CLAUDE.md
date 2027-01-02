@@ -117,7 +117,7 @@ Keep it that way: new calculations (also derived times, `IDerivedTimeService`) b
 
 **Compatibility between app and API.** The API must keep working with the app versions in use: add
 fields and routes, do not rename or remove them. If a change cannot be made compatible, raise
-`ApiArea.MinimumAppVersion` in the same commit (to the first app version that can cope, released
+`AppVersionMiddleware.MinimumAppVersion` in the same commit (to the first app version that can cope, released
 before the API is deployed): older apps then get HTTP 426 and show `UpdateRequiredPage` at the start.
 The app drops its stored times by itself whenever the API was updated (`ServerVersion`).
 

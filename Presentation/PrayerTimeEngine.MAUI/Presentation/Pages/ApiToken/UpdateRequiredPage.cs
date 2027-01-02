@@ -4,7 +4,7 @@ using PrayerTimeEngine.Presentation.Services;
 namespace PrayerTimeEngine.Presentation.Pages.ApiToken;
 
 /// <summary>
-/// The API no longer works with this version of the app (<c>ApiArea.MinimumAppVersion</c> on the
+/// The API no longer works with this version of the app (<c>AppVersionMiddleware.MinimumAppVersion</c> on the
 /// server). Lies over everything and cannot be closed: only the update helps.
 /// </summary>
 public sealed partial class UpdateRequiredPage : ContentPage

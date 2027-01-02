@@ -50,7 +50,8 @@ public sealed class AppCompositionTests : IDisposable
     private readonly ApiFactory _server = new() { EnableAcaroglu = true };
     private readonly IServiceCollection _appServices = new ServiceCollection();
     private readonly ServiceProvider _app;
-    private string _appVersion = ApiArea.PrayerTimeEngine.MinimumAppVersion!;
+    private string _appVersion = AppVersionMiddleware.MinimumAppVersion;
+    private string _validToken = "api_valid";
 
     public AppCompositionTests()
     {
@@ -66,7 +67,7 @@ public sealed class AppCompositionTests : IDisposable
         _appServices.AddApplication();
         _appServices.AddInfrastructure(_databasePath, BackendUrl, _appVersion);
         _appServices.ConfigureAll<HttpClientFactoryOptions>(options =>
-            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = new AppVersionReplacer(() => _appVersion) { InnerHandler = _server.Server.CreateHandler() }));
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = new InFrontOfTheServer(() => _appVersion, () => _validToken) { InnerHandler = _server.Server.CreateHandler() }));
         _app = _appServices.BuildServiceProvider();
 
         using AppDbContext dbContext = _app.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
@@ -81,13 +82,21 @@ public sealed class AppCompositionTests : IDisposable
         File.Delete(_databasePath);
     }
 
-    /// <summary>Lets a test act as an older version of the app.</summary>
-    private sealed class AppVersionReplacer(Func<string> getAppVersion) : DelegatingHandler
+    /// <summary>
+    /// Refuses wrong tokens like the server does before a request gets to the API (see its README.md), and
+    /// lets a test act as an older version of the app.
+    /// </summary>
+    private sealed class InFrontOfTheServer(Func<string> getAppVersion, Func<string> getValidToken) : DelegatingHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            request.Headers.Remove(ApiTokenMiddleware.AppVersionHeaderName).Should().BeTrue("the app always sends its version");
-            request.Headers.Add(ApiTokenMiddleware.AppVersionHeaderName, getAppVersion());
+            request.Headers.Remove(AppVersionMiddleware.HeaderName).Should().BeTrue("the app always sends its version");
+            request.Headers.Add(AppVersionMiddleware.HeaderName, getAppVersion());
+            if (!request.Headers.TryGetValues("X-App-Key", out IEnumerable<string>? tokens) || tokens.Single() != getValidToken())
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized) { RequestMessage = request });
+            }
+
             return base.SendAsync(request, cancellationToken);
         }
     }
@@ -99,8 +108,7 @@ public sealed class AppCompositionTests : IDisposable
 
     private async Task EnterValidTokenAsync()
     {
-        string token = _server.Tokens.Create(ApiArea.PrayerTimeEngine, "app", validUntil: null);
-        (await Access.TryUseTokenAsync(token, default)).Should().BeTrue();
+        (await Access.TryUseTokenAsync(_validToken, default)).Should().BeTrue();
     }
 
     private static GenericSettingConfiguration FaziletConfiguration(int minuteAdjustment = 0) =>
@@ -148,7 +156,7 @@ public sealed class AppCompositionTests : IDisposable
         string token = Access.LastToken;
 
         // switched off on the server: the app has to ask for a token again, but remembers the old one
-        _server.Tokens.SetEnabled(_server.Tokens.GetAll(ApiArea.PrayerTimeEngine).Single().Id, enabled: false);
+        _validToken = "api_another";
         (await ask.Should().ThrowAsync<ExternalServiceException>()).Which.HttpStatusCode.Should().Be(401);
         Access.HasAccess.Should().BeFalse();
         Access.LastToken.Should().Be(token);
@@ -227,7 +235,7 @@ public sealed class AppCompositionTests : IDisposable
     /// <summary>Sends the exported request as another program does.</summary>
     private async Task<HttpResponseMessage> SendAsOtherProgramAsync((Uri Address, string Body) request)
     {
-        using HttpClient client = _server.CreateAppClient();
+        using HttpClient client = _server.CreateClient();
         request.Address.Should().Be(new Uri(BackendUrl + "v1/prayer-times/profile"));
         return await client.PostAsync(request.Address.AbsolutePath, new StringContent(request.Body, Encoding.UTF8, "application/json"));
     }

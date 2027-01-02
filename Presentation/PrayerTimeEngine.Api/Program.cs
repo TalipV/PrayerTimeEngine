@@ -1,12 +1,10 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using PrayerTimeEngine.Api.Contracts;
 using PrayerTimeEngine.Api.Endpoints;
 using PrayerTimeEngine.Api.Hosting;
-using PrayerTimeEngine.Api.Pages.Admin;
 using PrayerTimeEngine.Core.Application;
 using PrayerTimeEngine.Core.Common;
 using PrayerTimeEngine.Core.Data.EntityFramework;
@@ -23,23 +21,6 @@ builder.Services.AddPrayerTimeProviders();
 builder.Services.AddInfrastructureWithLocationIQ(apiOptions.DatabasePath, ApiOptions.ReadLocationIQApiKey(builder.Configuration));
 builder.Services.AddSingleton<ISystemInfoService, ServerSystemInfoService>();
 builder.Services.AddSingleton<IPreferenceService, InMemoryPreferenceService>();
-
-// access tokens of the API and the admin page that manages them
-builder.Services.AddSingleton(services => new ApiTokenStore(
-    services.GetRequiredService<ISystemInfoService>(), Path.ChangeExtension(apiOptions.DatabasePath, ".tokens.json")));
-builder.Services.AddRazorPages(options =>
-{
-    options.Conventions.AuthorizeFolder("/Admin");
-    options.Conventions.AllowAnonymousToPage("/Admin/Login");
-});
-builder.Services.AddAuthorization();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
-{
-    options.LoginPath = "/admin/login";
-    options.ExpireTimeSpan = TimeSpan.FromHours(8);
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-});
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -70,10 +51,6 @@ builder.Services.AddRateLimiter(options =>
         context.HttpContext.Response.Headers.RetryAfter = "60";
         return ValueTask.CompletedTask;
     };
-    options.AddPolicy(LoginModel.RateLimitPolicy, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -107,23 +84,20 @@ using (AppDbContext dbContext = await app.Services.GetRequiredService<IDbContext
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseMiddleware<ApiTokenMiddleware>();
+app.UseMiddleware<AppVersionMiddleware>();
 app.UseRateLimiter();
-app.UseAuthentication();
-app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapHealthChecks("/health").DisableRateLimiting();
-// for the app at its start: is its token valid, is it recent enough, are its stored times still current
+// for the app at its start: is its token valid (checked before the request gets here, see README.md), is
+// the app recent enough, are its stored times still current
 app.MapGet("/v1/access", () => new AccessResponse(ServerVersion.Current));
 app.MapPlaceEndpoints();
 app.MapPrayerTimeEndpoints();
-app.MapRazorPages();
 
 app.Logger.LogInformation(
-    "PrayerTimeEngine API started (database {DatabasePath}, admin page {AdminState}, Acaroglu {AcarogluState})",
+    "PrayerTimeEngine API started (database {DatabasePath}, Acaroglu {AcarogluState})",
     apiOptions.DatabasePath,
-    string.IsNullOrEmpty(apiOptions.AdminPassword) ? "off" : "on",
     apiOptions.EnableAcaroglu ? "on" : "off");
 
 await app.RunAsync().ConfigureAwait(false);

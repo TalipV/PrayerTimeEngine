@@ -1,12 +1,9 @@
 namespace PrayerTimeEngine.Api.Hosting;
 
-/// <summary>Settings of the API (section "Api", e.g. environment variable <c>Api__AdminPassword</c>).</summary>
+/// <summary>Settings of the API (section "Api", e.g. environment variable <c>Api__EnableAcaroglu</c>).</summary>
 public class ApiOptions
 {
     public const string SectionName = "Api";
-
-    /// <summary>Password of the admin page (<c>/admin</c>) for the access tokens; without it nobody can log in.</summary>
-    public string? AdminPassword { get; set; }
 
     /// <summary>Requests per client IP and minute. One view of a day in the app takes up to about 15.</summary>
     public int RequestsPerMinute { get; set; } = 300;
